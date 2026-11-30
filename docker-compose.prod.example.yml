@@ -1,0 +1,13 @@
+# Offline / pre-built image deploy (no build on host).
+# Copy to docker-compose.prod.yml and set LENS_IMAGE_TAG in .env (default 1.0.0).
+#
+#   gunzip -c ansible-lens-1.0.0.tar.gz | docker load
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml \
+#     -f docker-compose.override.yml up -d --no-build --force-recreate
+#
+# Image name after load must match: ansible-lens:${LENS_IMAGE_TAG}
+
+services:
+  ansible-lens:
+    image: ansible-lens:${LENS_IMAGE_TAG:-1.0.0}
+    build: !reset null

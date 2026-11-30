@@ -1,0 +1,3 @@
+---
+prometheus_retention_time: "15d"
+prometheus_scrape_interval: 15s

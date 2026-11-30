@@ -1,0 +1,8 @@
+---
+- name: Synthetic probing
+  hosts: ops_loki
+  become: true
+  roles:
+    - ansible-role-docker
+    - ansible-role-node-exporter
+    - ansible-role-blackbox-exporter

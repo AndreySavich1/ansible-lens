@@ -1,0 +1,10 @@
+---
+grafana_port: 3150
+grafana_admin_user: admin
+grafana_datasources:
+  - name: Prometheus
+    type: prometheus
+    url: "http://localhost:9090"
+  - name: Loki
+    type: loki
+    url: "http://localhost:3100"

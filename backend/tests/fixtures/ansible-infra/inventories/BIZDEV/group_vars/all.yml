@@ -1,0 +1,6 @@
+---
+timezone: Europe/Minsk
+docker_log_max_size: "50m"
+docker_log_max_file: 5
+prometheus_retention_time: "30d"
+promtail_enabled: true

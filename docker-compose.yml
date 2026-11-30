@@ -1,0 +1,20 @@
+services:
+  ansible-lens:
+    build: .
+    ports:
+      - "${LENS_PORT:-4242}:4242"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_PATH: /data/ansible-lens.db
+      REPOS_ROOT: /data/repos
+      AUTH_PUBLIC_URL: ${AUTH_PUBLIC_URL:-http://localhost:4242}
+      AUTH_REQUIRED: ${AUTH_REQUIRED:-true}
+      ANSIBLE_COLLECTIONS_PATH: /data/ansible/collections:/root/.ansible/collections
+    volumes:
+      - lens-data:/data
+    restart: unless-stopped
+
+volumes:
+  lens-data:

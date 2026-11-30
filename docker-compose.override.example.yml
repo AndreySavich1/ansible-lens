@@ -1,0 +1,17 @@
+# Optional local override for real ansible-playbook runs from the container.
+# Copy to docker-compose.override.yml (gitignored by Docker Compose convention) or:
+#   docker compose -f docker-compose.yml -f docker-compose.override.example.yml up -d
+#
+# Hosts and ansible_user must come from the connected repo inventory.
+# Mount a deploy key only when inventory (or ANSIBLE_REMOTE_USER + this key) needs it.
+
+services:
+  ansible-lens:
+    environment:
+      # Optional fallback when inventory does not set ansible_user
+      ANSIBLE_REMOTE_USER: ${ANSIBLE_REMOTE_USER:-}
+      # Optional: path inside container (set via mount below)
+      ANSIBLE_VAULT_PASSWORD_FILE: /run/lens_vault_pass
+    volumes:
+      - ${LENS_SSH_KEY}:/run/lens_host_key:ro
+      - ${LENS_VAULT_PASSWORD_FILE}:/run/lens_vault_pass:ro

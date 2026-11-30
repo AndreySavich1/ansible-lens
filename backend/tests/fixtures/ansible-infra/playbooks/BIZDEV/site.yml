@@ -1,0 +1,9 @@
+---
+- name: Platform baseline
+  hosts: biz_nodes
+  become: true
+  roles:
+    - ansible-role-docker
+    - ansible-role-node-exporter
+    - ansible-role-cadvisor
+    - ansible-role-promtail

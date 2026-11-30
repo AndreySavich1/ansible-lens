@@ -1,0 +1,24 @@
+grafana:
+  - v2.5.0
+  - v2.4.1
+  - v2.4.0
+docker:
+  - v1.9.2
+  - v1.9.1
+node-exporter:
+  - v1.7.0
+  - v1.6.0
+prometheus:
+  - v3.1.0
+alertmanager:
+  - v1.4.3
+cadvisor:
+  - v0.9.4
+minio:
+  - v2.2.0
+loki:
+  - v1.8.1
+promtail:
+  - v1.3.5
+blackbox-exporter:
+  - v0.7.2

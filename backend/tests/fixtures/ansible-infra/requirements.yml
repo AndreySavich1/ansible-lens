@@ -1,0 +1,42 @@
+---
+roles:
+  - src: git@git.corp.internal:devops/ansible/ansible-roles/ansible-role-docker.git
+    name: ansible-role-docker
+    version: v1.9.2
+  - src: git@git.corp.internal:devops/ansible/ansible-roles/ansible-role-grafana.git
+    name: ansible-role-grafana
+    version: v2.4.1
+  - src: git@git.corp.internal:devops/ansible/ansible-roles/ansible-role-prometheus.git
+    name: ansible-role-prometheus
+    version: v3.1.0
+  - src: git@git.corp.internal:devops/ansible/ansible-roles/ansible-role-alertmanager.git
+    name: ansible-role-alertmanager
+    version: v1.4.3
+  - src: git@git.corp.internal:devops/ansible/ansible-roles/ansible-role-node-exporter.git
+    name: ansible-role-node-exporter
+    version: v1.6.0
+  - src: git@git.corp.internal:devops/ansible/ansible-roles/ansible-role-cadvisor.git
+    name: ansible-role-cadvisor
+    version: v0.9.4
+  - src: git@git.corp.internal:devops/ansible/ansible-roles/ansible-role-minio.git
+    name: ansible-role-minio
+    version: v2.2.0
+  - src: git@git.corp.internal:devops/ansible/ansible-roles/ansible-role-loki.git
+    name: ansible-role-loki
+    version: v1.8.1
+  - src: git@git.corp.internal:devops/ansible/ansible-roles/ansible-role-promtail.git
+    name: ansible-role-promtail
+    version: v1.3.5
+  - src: git@git.corp.internal:devops/ansible/ansible-roles/ansible-role-blackbox-exporter.git
+    name: ansible-role-blackbox-exporter
+    version: v0.7.2
+
+collections:
+  - name: community.general
+    version: 9.4.0
+  - name: community.docker
+    version: 3.12.1
+  - name: ansible.posix
+    version: 1.5.4
+  - name: community.grafana
+    version: 2.1.0

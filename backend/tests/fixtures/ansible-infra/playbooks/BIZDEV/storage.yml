@@ -1,0 +1,7 @@
+---
+- name: Object storage
+  hosts: biz_loki
+  become: true
+  roles:
+    - ansible-role-docker
+    - ansible-role-minio

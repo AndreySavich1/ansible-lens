@@ -1,0 +1,12 @@
+node_modules
+.output
+.wrangler
+.git
+backend/.venv
+backend/data
+backend/**/__pycache__
+**/.pytest_cache
+*.md
+!README.md
+.env
+.env.*

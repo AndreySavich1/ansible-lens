@@ -1,0 +1,17 @@
+---
+- name: Observability stack
+  hosts: observability
+  become: true
+  roles:
+    - role: ansible-role-docker
+    - role: ansible-role-node-exporter
+    - role: ansible-role-cadvisor
+    - role: ansible-role-prometheus
+      when: "'biz_prometheus' in group_names"
+    - role: ansible-role-loki
+      when: "'biz_loki' in group_names"
+    - role: ansible-role-grafana
+      when: "'biz_grafana' in group_names"
+    - role: ansible-role-alertmanager
+      when: "'biz_prometheus' in group_names"
+    - role: ansible-role-promtail

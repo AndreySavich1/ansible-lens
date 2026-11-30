@@ -1,0 +1,12 @@
+---
+- name: OPS observability
+  hosts: ops_grafana:ops_prometheus:ops_loki
+  become: true
+  roles:
+    - ansible-role-docker
+    - ansible-role-node-exporter
+    - ansible-role-prometheus
+    - ansible-role-loki
+    - ansible-role-grafana
+    - ansible-role-promtail
+    - ansible-role-cadvisor
