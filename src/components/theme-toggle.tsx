@@ -13,13 +13,13 @@ export function ThemeToggle({ className }: { className?: string }) {
       type="button"
       onClick={toggleTheme}
       className={cn(
-        "relative flex size-7 items-center justify-center rounded-sm border border-border text-muted-foreground hover:text-foreground",
+        "relative flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground",
         className,
       )}
       aria-label={t("shell.toggleTheme")}
       title={next}
     >
-      {theme === "dark" ? <Sun className="size-3.5" /> : <Moon className="size-3.5" />}
+      {theme === "dark" ? <Sun className="size-4" strokeWidth={1.5} /> : <Moon className="size-4" strokeWidth={1.5} />}
     </button>
   );
 }

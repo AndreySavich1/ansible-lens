@@ -25,7 +25,10 @@ import {
   UserRound,
   Variable,
   History,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { useAppState } from "@/lib/app-state";
 import { useT } from "@/lib/i18n";
@@ -114,13 +117,12 @@ function ProjectSwitcher() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="mono flex h-7 items-center gap-1.5 rounded-sm border border-border bg-surface px-2 text-[12px] hover:border-border-strong">
-        <span className="text-muted-foreground">project</span>
-        <span className="font-semibold text-primary">{current?.label ?? t("shell.noProject")}</span>
+      <DropdownMenuTrigger className="flex h-8 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium hover:bg-accent">
+        <span>{current?.label ?? t("shell.noProject")}</span>
         <ChevronDown className="size-3 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
-        <DropdownMenuLabel className="text-[11px] uppercase tracking-widest">
+        <DropdownMenuLabel className="text-[12px] font-medium text-muted-foreground">
           {t("shell.projects")}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -168,15 +170,14 @@ function EnvSwitcher() {
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          "mono flex h-7 items-center gap-1.5 rounded-sm border px-2 text-[12px]",
+          "flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-medium",
           current.protected
-            ? "border-destructive/50 bg-destructive/10 text-destructive"
-            : "border-border bg-surface hover:border-border-strong",
+            ? "bg-production text-destructive-foreground"
+            : "bg-secondary text-secondary-foreground hover:bg-accent",
         )}
       >
-        {current.protected ? <Lock className="size-3" /> : null}
-        <span className={cn(!current.protected && "text-muted-foreground")}>env</span>
-        <span className="font-semibold">{current.label}</span>
+        {current.protected ? <Lock className="size-3" strokeWidth={2} /> : null}
+        <span>{current.label}</span>
         <ChevronDown className="size-3 opacity-70" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
@@ -187,7 +188,7 @@ function EnvSwitcher() {
         {options.map((e) => (
           <DropdownMenuItem key={e.id} onSelect={() => setEnvironment(e.id)} className="gap-2">
             <Check className={cn("size-3.5", environment === e.id ? "opacity-100" : "opacity-0")} />
-            <span className="mono text-[12px]">{e.label}</span>
+            <span className="text-[13px]">{e.label}</span>
             {typeof e.host_count === "number" && e.host_count > 0 ? (
               <span className="ml-auto text-[10px] text-muted-foreground">{e.host_count}</span>
             ) : null}
@@ -213,7 +214,7 @@ function UserMenu() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="mono flex h-7 items-center justify-center rounded-sm border border-border bg-surface-2 px-2 text-[11px] hover:border-border-strong">
+      <DropdownMenuTrigger className="flex size-7 items-center justify-center rounded-full bg-secondary text-[11px] font-medium hover:bg-accent">
         {initials}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
@@ -239,7 +240,7 @@ function UserMenu() {
         {canImpersonate ? (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuLabel className="text-[10px] uppercase tracking-widest text-muted-foreground">
+            <DropdownMenuLabel className="text-[12px] font-medium text-muted-foreground">
               {t("profile.actAs")}
             </DropdownMenuLabel>
             {users.map((u) => (
@@ -349,6 +350,16 @@ function AuthenticatedShell({ children }: { children: ReactNode }) {
     clear: clearPending,
   } = usePendingChanges();
   const qc = useQueryClient();
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    setCollapsed(window.localStorage.getItem("ax.sidebar") === "1");
+  }, []);
+  const toggleSidebar = () => {
+    setCollapsed((v) => {
+      window.localStorage.setItem("ax.sidebar", v ? "0" : "1");
+      return !v;
+    });
+  };
   const [syncWarn, setSyncWarn] = useState<null | "repo" | "roles">(null);
   const [discarding, setDiscarding] = useState("");
   const [discardError, setDiscardError] = useState("");
@@ -401,151 +412,204 @@ function AuthenticatedShell({ children }: { children: ReactNode }) {
   const repoName = repo?.name || t("shell.noRepo");
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-background">
-      <aside className="flex w-[220px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
-        <Link
-          to="/"
-          className="flex h-12 items-center gap-2 border-b border-sidebar-border px-3 hover:bg-sidebar-accent/40"
-        >
-          <BrandLogo className="size-7" />
-          <div className="min-w-0 leading-tight">
-            <div className="truncate text-[13px] font-semibold tracking-tight">Ansible Lens</div>
-          </div>
-        </Link>
+    <div
+      className={cn(
+        "flex h-screen w-full overflow-hidden border-t-2 bg-background",
+        env.protected ? "border-production" : "border-transparent",
+      )}
+    >
+      <aside
+        className={cn(
+          "flex shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-150",
+          collapsed ? "w-[52px]" : "w-[220px]",
+        )}
+      >
+        <div className="flex h-12 items-center gap-2 px-3">
+          <Link to="/" className="flex min-w-0 items-center gap-2" aria-label="Ansible Lens">
+            <BrandLogo className="size-6 shrink-0" />
+            {collapsed ? null : (
+              <span className="truncate text-[14px] font-semibold">Ansible Lens</span>
+            )}
+          </Link>
+        </div>
 
-        <nav className="flex-1 overflow-y-auto px-2 py-3">
+        <nav className="flex-1 overflow-y-auto px-2 py-2">
           {NAV.map((section) => (
-            <div key={section.groupKey} className="mb-4">
-              <div className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/70">
-                {t(section.groupKey)}
-              </div>
+            <div key={section.groupKey} className="mb-5">
+              {collapsed ? null : (
+                <div className="px-2 pb-1.5 text-[12px] font-medium text-muted-foreground">
+                  {t(section.groupKey)}
+                </div>
+              )}
               {section.items.map((item) => (
                 <Link
                   key={item.to}
                   to={item.to}
+                  title={collapsed ? t(item.labelKey) : undefined}
                   className={cn(
-                    "group flex h-7 items-center gap-2 rounded-sm px-2 text-[13px] transition-colors",
+                    "flex h-8 items-center gap-2.5 rounded-md px-2 text-[13.5px]",
+                    collapsed && "justify-center px-0",
                     isActive(item.to)
-                      ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                      ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
                       : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
                   )}
                 >
                   <item.icon
                     className={cn(
-                      "size-3.5",
-                      isActive(item.to) ? "text-primary" : "text-muted-foreground",
+                      "size-4 shrink-0",
+                      isActive(item.to) ? "text-foreground" : "text-muted-foreground",
                     )}
+                    strokeWidth={1.5}
                   />
-                  <span className="truncate">{t(item.labelKey)}</span>
+                  {collapsed ? null : <span className="truncate">{t(item.labelKey)}</span>}
                 </Link>
               ))}
             </div>
           ))}
         </nav>
 
-        <div className="border-t border-sidebar-border p-2">
-          <div className="rounded-sm bg-sidebar-accent/50 px-2 py-1.5">
-            <div className="mono flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <GitBranch className="size-3" />
-              <span className="truncate">{branch}</span>
-              <span className="ml-auto text-success">{commit}</span>
-            </div>
-            <div className="mt-1 truncate text-[10.5px] text-muted-foreground/80">
-              {repo?.indexed_at
-                ? `${t("shell.indexed")} ${new Date(repo.indexed_at).toLocaleString()}`
-                : t("shell.notIndexed")}
-            </div>
-          </div>
+        <div className="p-2">
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-label={collapsed ? t("shell.expandSidebar") : t("shell.collapseSidebar")}
+            title={collapsed ? t("shell.expandSidebar") : t("shell.collapseSidebar")}
+            className={cn(
+              "flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-[13px] text-muted-foreground hover:bg-sidebar-accent hover:text-foreground",
+              collapsed && "justify-center px-0",
+            )}
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="size-4" strokeWidth={1.5} />
+            ) : (
+              <PanelLeftClose className="size-4" strokeWidth={1.5} />
+            )}
+            {collapsed ? null : <span>{t("shell.collapseSidebar")}</span>}
+          </button>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border bg-surface/60 px-3">
-          <div className="mono hidden items-center gap-1.5 text-[12px] text-muted-foreground md:flex">
-            <FolderGit2 className="size-3.5" />
-            <span>{repoName}</span>
-            <span className="text-border-strong">/</span>
-          </div>
+        <header className="flex h-12 shrink-0 items-center gap-1 border-b border-border px-4">
           <ProjectSwitcher />
-          <EnvSwitcher />
+          <span className="text-border-strong">/</span>
+          <div className="ml-1">
+            <EnvSwitcher />
+          </div>
 
           <button
             onClick={() => setSearchOpen(true)}
-            className="ml-auto flex h-7 w-[240px] items-center gap-2 rounded-sm border border-border bg-background px-2 text-[12px] text-muted-foreground hover:border-border-strong"
+            className="mx-auto hidden h-8 w-full max-w-[420px] items-center gap-2 rounded-md border border-border bg-surface px-2.5 text-[13px] text-muted-foreground hover:border-border-strong md:flex"
           >
-            <Search className="size-3.5" />
+            <Search className="size-4" strokeWidth={1.5} />
             <span>{t("shell.search")}</span>
-            <kbd className="mono ml-auto rounded-sm border border-border px-1 text-[10px]">⌘K</kbd>
+            <kbd className="ml-auto rounded border border-border px-1.5 text-[11px]">⌘K</kbd>
           </button>
 
-          <ThemeToggle />
-          <button
-            onClick={() => navigate({ to: "/activity" })}
-            className="relative flex size-7 items-center justify-center rounded-sm border border-border text-muted-foreground hover:text-foreground"
-            aria-label={t("nav.activity")}
-          >
-            <Bell className="size-3.5" />
-          </button>
-          <UserMenu />
+          <div className="ml-auto flex items-center gap-1 md:ml-0">
+            <button
+              onClick={() => setSearchOpen(true)}
+              className="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent md:hidden"
+              aria-label={t("shell.search")}
+            >
+              <Search className="size-4" strokeWidth={1.5} />
+            </button>
+            <Popover>
+              <PopoverTrigger
+                className="flex h-8 items-center gap-2 rounded-md px-2 text-[13px] hover:bg-accent"
+                aria-label={t("shell.repoStatus")}
+              >
+                <span
+                  className={cn(
+                    "size-2 rounded-full",
+                    {
+                      success: "bg-success",
+                      warning: "bg-warning",
+                      danger: "bg-destructive",
+                    }[(repo && !repo.configured ? "warning" : syncFailed ? "danger" : repo?.dirty || repo?.using_fixture || autoSync?.sync_in_progress ? "warning" : "success")],
+                  )}
+                />
+                {syncBusy ? <Loader2 className="size-3.5 animate-spin text-muted-foreground" /> : null}
+                <GitBranch className="size-4 text-muted-foreground" strokeWidth={1.5} />
+                <span className="hidden max-w-[140px] truncate lg:inline">{branch}</span>
+                <span className="mono hidden text-[12px] text-muted-foreground xl:inline">
+                  {commit.slice(0, 7)}
+                </span>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-80 p-0">
+                <div className="px-4 pb-2 pt-3">
+                  <div className="text-[13px] font-medium">{repoName}</div>
+                  <div className="text-[12px] text-muted-foreground">
+                    {repo && !repo.configured
+                      ? t("shell.notConfigured")
+                      : syncFailed
+                        ? t("shell.syncFailed")
+                        : repo?.using_fixture
+                          ? t("shell.fixtureData")
+                          : t("shell.liveRepo")}
+                  </div>
+                </div>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-border px-4 py-3 text-[12.5px]">
+                  <dt className="text-muted-foreground">{t("shell.branch")}</dt>
+                  <dd className="mono truncate text-right">{branch}</dd>
+                  <dt className="text-muted-foreground">{t("shell.commit")}</dt>
+                  <dd className="mono truncate text-right">{commit}</dd>
+                  <dt className="text-muted-foreground">{t("shell.workingTree")}</dt>
+                  <dd className={cn("text-right", repo?.dirty && "text-warning")}>
+                    {repo?.dirty ? t("shell.dirty") : t("shell.clean")}
+                  </dd>
+                  <dt className="text-muted-foreground">{t("shell.indexed")}</dt>
+                  <dd className="text-right tabular-nums">
+                    {repo?.indexed_at
+                      ? new Date(repo.indexed_at).toLocaleString()
+                      : t("shell.notIndexed")}
+                  </dd>
+                  {autoSync?.last_sync_at ? (
+                    <>
+                      <dt className="text-muted-foreground">{t("shell.lastSync")}</dt>
+                      <dd className="text-right tabular-nums">
+                        {new Date(autoSync.last_sync_at).toLocaleString()}
+                      </dd>
+                    </>
+                  ) : null}
+                </dl>
+                <div className="flex gap-2 border-t border-border px-4 py-3">
+                  <button
+                    type="button"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+                    disabled={syncBusy || !connection?.configured}
+                    onClick={() => askSync("repo")}
+                  >
+                    {syncRepo.isPending ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <RefreshCw className="size-3.5" strokeWidth={1.5} />
+                    )}
+                    {syncRepo.isPending ? t("settings.syncingRepo") : t("shell.sync")}
+                  </button>
+                  <button
+                    type="button"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-[13px] hover:bg-accent disabled:opacity-50"
+                    disabled={syncBusy || !connection?.configured}
+                    onClick={() => askSync("roles")}
+                  >
+                    {syncRoles.isPending ? <Loader2 className="size-3.5 animate-spin" /> : null}
+                    {syncRoles.isPending ? t("settings.syncingRepoRoles") : t("shell.syncRoles")}
+                  </button>
+                </div>
+              </PopoverContent>
+            </Popover>
+            <ThemeToggle />
+            <button
+              onClick={() => navigate({ to: "/activity" })}
+              className="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+              aria-label={t("nav.activity")}
+            >
+              <Bell className="size-4" strokeWidth={1.5} />
+            </button>
+            <UserMenu />
+          </div>
         </header>
-
-        <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border bg-background px-3">
-          <div className="mono flex items-center gap-1.5 text-[11.5px]">
-            <span className="text-muted-foreground">{repoName}</span>
-            <span className="text-border-strong">/</span>
-            <span className="text-primary">{project || t("shell.noProject")}</span>
-            <span className="text-border-strong">/</span>
-            <span className={cn(env.protected ? "text-destructive" : "text-foreground")}>
-              {env.label}
-            </span>
-            {env.protected ? <Lock className="size-3 text-destructive" /> : null}
-          </div>
-          <div className="ml-auto flex items-center gap-1.5">
-            <button
-              type="button"
-              className="inline-flex h-6 items-center gap-1 rounded-sm border border-border px-1.5 text-[11px] hover:bg-surface-2 disabled:opacity-50"
-              disabled={syncBusy || !connection?.configured}
-              title={
-                autoSync?.last_sync_at
-                  ? new Date(autoSync.last_sync_at).toLocaleString()
-                  : undefined
-              }
-              onClick={() => askSync("repo")}
-            >
-              {syncRepo.isPending || autoSync?.sync_in_progress ? (
-                <Loader2 className="size-3 animate-spin" />
-              ) : (
-                <RefreshCw className="size-3" />
-              )}
-              {syncRepo.isPending ? t("settings.syncingRepo") : t("shell.sync")}
-            </button>
-            <button
-              type="button"
-              className="inline-flex h-6 items-center gap-1 rounded-sm border border-border px-1.5 text-[11px] hover:bg-surface-2 disabled:opacity-50"
-              disabled={syncBusy || !connection?.configured}
-              onClick={() => askSync("roles")}
-            >
-              {syncRoles.isPending ? <Loader2 className="size-3 animate-spin" /> : null}
-              {syncRoles.isPending ? t("settings.syncingRepoRoles") : t("shell.syncRoles")}
-            </button>
-            {autoSync?.sync_in_progress ? (
-              <Chip tone="warning">{t("settings.syncInProgress")}</Chip>
-            ) : null}
-            {repo && !repo.configured ? (
-              <Chip tone="warning">{t("shell.notConfigured")}</Chip>
-            ) : syncFailed ? (
-              <Chip tone="danger">{t("shell.syncFailed")}</Chip>
-            ) : repo?.using_fixture ? (
-              <Chip tone="warning">{t("shell.fixtureData")}</Chip>
-            ) : (
-              <Chip tone="success">{t("shell.liveRepo")}</Chip>
-            )}
-            <Chip tone="muted">{commit}</Chip>
-            <Chip tone={repo?.dirty ? "warning" : "success"}>
-              {repo?.dirty ? t("shell.dirty") : t("shell.clean")}
-            </Chip>
-          </div>
-        </div>
 
         {pendingChanges.length > 0 ? (
           <div className="flex shrink-0 items-center gap-2 border-b border-primary/40 bg-primary/10 px-3 py-1.5">
@@ -614,7 +678,7 @@ function AuthenticatedShell({ children }: { children: ReactNode }) {
         ) : null}
 
         <main className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
-          <div className="mx-auto min-w-0 max-w-[1600px] p-4">{children}</div>
+          <div className="mx-auto min-w-0 max-w-[1600px] px-6 py-5">{children}</div>
         </main>
       </div>
 
