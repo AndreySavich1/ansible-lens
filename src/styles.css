@@ -70,7 +70,7 @@
 /* Neutral cool grey scale (hue 255), one restrained blue accent,
    red reserved for production / danger. */
 :root {
-  --radius: 0.375rem;
+  --radius: 0.5rem;
   color-scheme: light;
 
   --background: oklch(0.985 0.002 255);
@@ -83,7 +83,7 @@
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.21 0.008 255);
 
-  --primary: oklch(0.53 0.15 255);
+  --primary: oklch(0.55 0.21 262);
   --primary-foreground: oklch(0.99 0 0);
 
   --secondary: oklch(0.955 0.003 255);
@@ -103,16 +103,16 @@
   --success-foreground: oklch(0.99 0 0);
   --warning: oklch(0.62 0.13 70);
   --warning-foreground: oklch(0.99 0 0);
-  --info: oklch(0.53 0.15 255);
+  --info: oklch(0.55 0.21 262);
   --changed: oklch(0.62 0.13 70);
   --skipped: oklch(0.56 0.008 255);
 
-  --border: oklch(0.915 0.004 255);
+  --border: oklch(0.93 0.003 255);
   --border-strong: oklch(0.85 0.006 255);
   --input: oklch(0.89 0.005 255);
-  --ring: oklch(0.53 0.15 255);
+  --ring: oklch(0.55 0.21 262);
 
-  --chart-1: oklch(0.53 0.15 255);
+  --chart-1: oklch(0.55 0.21 262);
   --chart-2: oklch(0.5 0.12 155);
   --chart-3: oklch(0.62 0.13 70);
   --chart-4: oklch(0.56 0.008 255);
@@ -120,12 +120,12 @@
 
   --sidebar: oklch(0.975 0.003 255);
   --sidebar-foreground: oklch(0.32 0.008 255);
-  --sidebar-primary: oklch(0.53 0.15 255);
+  --sidebar-primary: oklch(0.55 0.21 262);
   --sidebar-primary-foreground: oklch(0.99 0 0);
   --sidebar-accent: oklch(0.935 0.004 255);
   --sidebar-accent-foreground: oklch(0.18 0.008 255);
   --sidebar-border: oklch(0.915 0.004 255);
-  --sidebar-ring: oklch(0.53 0.15 255);
+  --sidebar-ring: oklch(0.55 0.21 262);
 
   --grid-line: oklch(0.93 0.003 255);
 }
