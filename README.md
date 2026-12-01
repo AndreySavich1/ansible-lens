@@ -26,7 +26,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/readme-infrastructure.png" alt="Infrastructure map: projects, environments, playbooks, roles and hosts" width="900" />
+  <img src="docs/assets/app-infrastructure.png" alt="Infrastructure map: projects, environments, playbooks, roles and hosts" width="900" />
 </p>
 
 ---
@@ -57,8 +57,8 @@ Ansible Lens connects to your existing Git repository and turns it into a living
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/assets/readme-variables.png" alt="Variable trace showing the winning value and the layer it comes from" /></td>
-    <td width="50%"><img src="docs/assets/readme-deployments.png" alt="Deployment preview with --check --diff before apply" /></td>
+    <td width="50%"><img src="docs/assets/app-variables.png" alt="Variable trace showing the winning value and the layer it comes from" /></td>
+    <td width="50%"><img src="docs/assets/app-deployments.png" alt="Deployment preview with --check --diff before apply" /></td>
   </tr>
   <tr>
     <td align="center"><sub>Variable trace: the winning value and the layer it comes from</sub></td>
