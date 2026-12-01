@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/logo.png" alt="Ansible Lens" width="96" height="96" />
+  <img src="docs/assets/logo.png" alt="Ansible Lens" width="96" height="96" />
 </p>
 
 <h1 align="center">Ansible Lens</h1>
@@ -26,7 +26,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/infrastructure.png" alt="Infrastructure map: projects, environments, playbooks, roles and hosts" width="900" />
+  <img src="docs/assets/readme-infrastructure.png" alt="Infrastructure map: projects, environments, playbooks, roles and hosts" width="900" />
 </p>
 
 ---
@@ -57,8 +57,8 @@ Ansible Lens connects to your existing Git repository and turns it into a living
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/assets/variables.png" alt="Variable trace showing the winning value and the layer it comes from" /></td>
-    <td width="50%"><img src="docs/assets/deployments.png" alt="Deployment preview with --check --diff before apply" /></td>
+    <td width="50%"><img src="docs/assets/readme-variables.png" alt="Variable trace showing the winning value and the layer it comes from" /></td>
+    <td width="50%"><img src="docs/assets/readme-deployments.png" alt="Deployment preview with --check --diff before apply" /></td>
   </tr>
   <tr>
     <td align="center"><sub>Variable trace: the winning value and the layer it comes from</sub></td>
