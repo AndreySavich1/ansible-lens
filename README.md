@@ -57,11 +57,11 @@ Ansible Lens connects to your existing Git repository and turns it into a living
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/assets/variables.png" alt="Variable trace across role defaults, group vars and host vars" /></td>
-    <td width="50%"><img src="docs/assets/deployments.png" alt="Deployment preview with production guard" /></td>
+    <td width="50%"><img src="docs/assets/variables.png" alt="Variable trace showing the winning value and the layer it comes from" /></td>
+    <td width="50%"><img src="docs/assets/deployments.png" alt="Deployment preview with --check --diff before apply" /></td>
   </tr>
   <tr>
-    <td align="center"><sub>Variable trace: three layers, the host value wins</sub></td>
+    <td align="center"><sub>Variable trace: the winning value and the layer it comes from</sub></td>
     <td align="center"><sub>Deployments: preview with <code>--check --diff</code> before apply</sub></td>
   </tr>
 </table>

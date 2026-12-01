@@ -101,9 +101,12 @@ function OverviewPage() {
 
 function Stat({ label, value, to }: { label: string; value: string; to: string }) {
   return (
-    <Link to={to} className="panel block p-3 hover:border-primary/50">
-      <div className="text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">{label}</div>
-      <div className="mono mt-1 text-[22px] font-semibold tracking-tight">{value}</div>
+    <Link
+      to={to}
+      className="panel flex flex-col items-center justify-center px-5 py-5 text-center transition-colors hover:bg-accent"
+    >
+      <div className="text-xs font-medium text-muted-foreground">{label}</div>
+      <div className="mt-1 text-2xl font-semibold tracking-tight">{value}</div>
     </Link>
   );
 }

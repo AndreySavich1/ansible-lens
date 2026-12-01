@@ -11,15 +11,22 @@ export function ThemeToggle({ className }: { className?: string }) {
   return (
     <button
       type="button"
-      onClick={toggleTheme}
+      onClick={(event) => {
+        const rect = event.currentTarget.getBoundingClientRect();
+        toggleTheme({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+      }}
       className={cn(
-        "relative flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground",
+        "grid size-11 place-items-center rounded-2xl border border-border/70 bg-card/60 text-muted-foreground transition-colors hover:text-primary",
         className,
       )}
       aria-label={t("shell.toggleTheme")}
       title={next}
     >
-      {theme === "dark" ? <Sun className="size-4" strokeWidth={1.5} /> : <Moon className="size-4" strokeWidth={1.5} />}
+      {theme === "dark" ? (
+        <Sun className="size-4" strokeWidth={1.5} />
+      ) : (
+        <Moon className="size-4" strokeWidth={1.5} />
+      )}
     </button>
   );
 }

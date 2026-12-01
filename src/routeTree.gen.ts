@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ActivityRouteImport } from './routes/activity'
 import { Route as DeploymentsRouteImport } from './routes/deployments'
+import { Route as DocsRouteImport } from './routes/docs'
 import { Route as InfrastructureRouteImport } from './routes/infrastructure'
 import { Route as InventoryRouteImport } from './routes/inventory'
 import { Route as LoginRouteImport } from './routes/login'
@@ -43,6 +44,11 @@ const ActivityRoute = ActivityRouteImport.update({
 const DeploymentsRoute = DeploymentsRouteImport.update({
   id: '/deployments',
   path: '/deployments',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocsRoute = DocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InfrastructureRoute = InfrastructureRouteImport.update({
@@ -135,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/activity': typeof ActivityRoute
   '/deployments': typeof DeploymentsRoute
+  '/docs': typeof DocsRoute
   '/infrastructure': typeof InfrastructureRoute
   '/inventory': typeof InventoryRoute
   '/login': typeof LoginRoute
@@ -157,6 +164,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/activity': typeof ActivityRoute
   '/deployments': typeof DeploymentsRoute
+  '/docs': typeof DocsRoute
   '/infrastructure': typeof InfrastructureRoute
   '/inventory': typeof InventoryRoute
   '/login': typeof LoginRoute
@@ -180,6 +188,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/activity': typeof ActivityRoute
   '/deployments': typeof DeploymentsRoute
+  '/docs': typeof DocsRoute
   '/infrastructure': typeof InfrastructureRoute
   '/inventory': typeof InventoryRoute
   '/login': typeof LoginRoute
@@ -204,6 +213,7 @@ export interface FileRouteTypes {
     | '/'
     | '/activity'
     | '/deployments'
+    | '/docs'
     | '/infrastructure'
     | '/inventory'
     | '/login'
@@ -226,6 +236,7 @@ export interface FileRouteTypes {
     | '/'
     | '/activity'
     | '/deployments'
+    | '/docs'
     | '/infrastructure'
     | '/inventory'
     | '/login'
@@ -248,6 +259,7 @@ export interface FileRouteTypes {
     | '/'
     | '/activity'
     | '/deployments'
+    | '/docs'
     | '/infrastructure'
     | '/inventory'
     | '/login'
@@ -271,6 +283,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ActivityRoute: typeof ActivityRoute
   DeploymentsRoute: typeof DeploymentsRoute
+  DocsRoute: typeof DocsRoute
   InfrastructureRoute: typeof InfrastructureRoute
   InventoryRoute: typeof InventoryRoute
   LoginRoute: typeof LoginRoute
@@ -311,6 +324,13 @@ declare module '@tanstack/react-router' {
       path: '/deployments'
       fullPath: '/deployments'
       preLoaderRoute: typeof DeploymentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs': {
+      id: '/docs'
+      path: '/docs'
+      fullPath: '/docs'
+      preLoaderRoute: typeof DocsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/infrastructure': {
@@ -439,6 +459,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ActivityRoute: ActivityRoute,
   DeploymentsRoute: DeploymentsRoute,
+  DocsRoute: DocsRoute,
   InfrastructureRoute: InfrastructureRoute,
   InventoryRoute: InventoryRoute,
   LoginRoute: LoginRoute,
