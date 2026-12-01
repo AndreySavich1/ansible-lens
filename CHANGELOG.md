@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Redesigned the interface: new palette, app shell, infrastructure map and theme transition.
+- README logo and screenshots now match that design.
+
 ## [0.1.0] - 2026-11-30
 
 First public release.

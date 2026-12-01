@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import logo from "@/assets/logo.png";
+import mask from "@/assets/logo-mask.png";
 
 export function BrandLogo({
   className,
@@ -8,5 +8,21 @@ export function BrandLogo({
   className?: string;
   alt?: string;
 }) {
-  return <img src={logo} alt={alt} className={cn("size-6 shrink-0 rounded-sm", className)} />;
+  return (
+    <span
+      role="img"
+      aria-label={alt}
+      className={cn("inline-block size-6 shrink-0 bg-primary", className)}
+      style={{
+        WebkitMaskImage: `url(${mask})`,
+        maskImage: `url(${mask})`,
+        WebkitMaskRepeat: "no-repeat",
+        maskRepeat: "no-repeat",
+        WebkitMaskPosition: "center",
+        maskPosition: "center",
+        WebkitMaskSize: "contain",
+        maskSize: "contain",
+      }}
+    />
+  );
 }

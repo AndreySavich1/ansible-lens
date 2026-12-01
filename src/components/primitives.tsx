@@ -42,17 +42,17 @@ export function Chip({
   className?: string;
 }) {
   const tones: Record<string, string> = {
-    default: "border-border bg-surface-2 text-foreground",
-    primary: "border-primary/40 bg-primary/10 text-primary",
-    success: "border-success/40 bg-success/10 text-success",
-    warning: "border-warning/40 bg-warning/10 text-warning",
-    danger: "border-destructive/40 bg-destructive/10 text-destructive",
-    muted: "border-border bg-transparent text-muted-foreground",
+    default: "bg-surface text-foreground",
+    primary: "bg-accent text-accent-foreground",
+    success: "bg-success/15 text-success",
+    warning: "bg-warning/15 text-warning",
+    danger: "bg-destructive/15 text-destructive",
+    muted: "bg-surface text-muted-foreground",
   };
   return (
     <span
       className={cn(
-        "mono inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[11px] leading-4",
+        "inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium",
         tones[tone],
         className,
       )}
@@ -81,16 +81,16 @@ export function Panel({
   bodyClassName?: string;
 }) {
   return (
-    <section className={cn("panel flex min-w-0 flex-col", className)}>
+    <section
+      className={cn("flex min-w-0 flex-col rounded-[28px] bg-card p-3 shadow-soft", className)}
+    >
       {title ? (
-        <header className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
-          <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-            {title}
-          </h2>
+        <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 px-3 pb-3 pt-2">
+          <h2 className="text-[15px] font-semibold tracking-tight">{title}</h2>
           {action}
         </header>
       ) : null}
-      <div className={cn("min-w-0", bodyClassName ?? "p-3")}>{children}</div>
+      <div className={cn("min-w-0", bodyClassName ?? "px-3 pb-3")}>{children}</div>
     </section>
   );
 }
@@ -107,9 +107,9 @@ export function PageHeader({
   meta?: ReactNode;
 }) {
   return (
-    <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-3 px-1">
       <div className="min-w-0">
-        <h1 className="truncate text-[19px] font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-xl font-semibold tracking-tight [overflow-wrap:anywhere]">{title}</h1>
         {subtitle ? <p className="mt-1 text-[13px] text-muted-foreground">{subtitle}</p> : null}
         {meta ? <div className="mt-2 flex flex-wrap items-center gap-1.5">{meta}</div> : null}
       </div>
@@ -137,13 +137,9 @@ export function Stat({
     danger: "text-destructive",
   };
   return (
-    <div className="panel px-3 py-2.5">
-      <div className="text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-        {label}
-      </div>
-      <div
-        className={cn("mono mt-1 text-[22px] leading-7 font-semibold", tones[tone ?? "default"])}
-      >
+    <div className="rounded-[28px] bg-card px-5 py-4 shadow-soft">
+      <div className="text-xs font-medium text-muted-foreground">{label}</div>
+      <div className={cn("mt-1 text-2xl leading-7 font-semibold", tones[tone ?? "default"])}>
         {value}
       </div>
       {hint ? <div className="mt-0.5 text-[11.5px] text-muted-foreground">{hint}</div> : null}
@@ -153,7 +149,7 @@ export function Stat({
 
 export function EmptyState({ title, hint }: { title: string; hint?: string }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-sm border border-dashed border-border px-6 py-12 text-center">
+    <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border px-6 py-12 text-center">
       <p className="text-sm text-foreground">{title}</p>
       {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
     </div>

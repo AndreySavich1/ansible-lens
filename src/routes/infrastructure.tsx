@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useAppState } from "@/lib/app-state";
 import { PageHeader, Chip } from "@/components/primitives";
@@ -43,17 +43,25 @@ function InfrastructurePage() {
         }
         actions={
           scopeEnvironments ? (
-            <div className="flex items-center rounded-sm border border-border p-0.5">
+            <div
+              role="group"
+              aria-label="Map scope"
+              className="inline-flex h-11 items-center gap-0.5 rounded-2xl bg-surface p-1"
+            >
               {[
-                { v: true, label: `Scoped to ${env.label}` },
+                { v: true, label: `Only ${env.label}` },
                 { v: false, label: "All environments" },
               ].map((o) => (
                 <button
                   key={String(o.v)}
+                  type="button"
+                  aria-pressed={filterEnv === o.v}
                   onClick={() => setFilterEnv(o.v)}
                   className={cn(
-                    "h-6 rounded-sm px-2 text-[11.5px]",
-                    filterEnv === o.v ? "bg-surface-2 text-foreground" : "text-muted-foreground",
+                    "h-9 rounded-xl px-3.5 text-sm transition-colors",
+                    filterEnv === o.v
+                      ? "bg-card font-medium text-primary shadow-soft"
+                      : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   {o.label}
@@ -71,13 +79,6 @@ function InfrastructurePage() {
         detectedEnvironments={envCatalog?.environments ?? []}
         filtersHosts={scopeEnvironments}
       />
-
-      <div className="mt-3 flex flex-wrap items-center gap-3 text-[11.5px] text-muted-foreground">
-        <span>Click to pin · inspector opens below the map · Esc unpins</span>
-        <Link to="/hosts" className="ml-auto text-primary">
-          Open hosts →
-        </Link>
-      </div>
     </>
   );
 }

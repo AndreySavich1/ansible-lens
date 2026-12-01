@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 
 export type Theme = "dark" | "light";
 
@@ -7,8 +8,12 @@ const STORAGE_KEY = "ax.theme";
 interface ThemeState {
   theme: Theme;
   setTheme: (theme: Theme) => void;
-  toggleTheme: () => void;
+  toggleTheme: (origin?: { x: number; y: number }) => void;
 }
+
+type ThemeTransitionDocument = Document & {
+  startViewTransition?: (callback: () => void) => { ready: Promise<void> };
+};
 
 const Ctx = createContext<ThemeState | null>(null);
 
@@ -41,11 +46,41 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         window.localStorage.setItem(STORAGE_KEY, next);
         applyThemeClass(next);
       },
-      toggleTheme: () => {
+      toggleTheme: (origin) => {
         const next: Theme = theme === "dark" ? "light" : "dark";
-        setThemeState(next);
-        window.localStorage.setItem(STORAGE_KEY, next);
-        applyThemeClass(next);
+        const apply = () => {
+          flushSync(() => setThemeState(next));
+          window.localStorage.setItem(STORAGE_KEY, next);
+          applyThemeClass(next);
+        };
+
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const viewDocument = document as ThemeTransitionDocument;
+        if (!origin || reduced || typeof viewDocument.startViewTransition !== "function") {
+          apply();
+          return;
+        }
+
+        const { x, y } = origin;
+        const xPct = (x / window.innerWidth) * 100;
+        const yPct = (y / window.innerHeight) * 100;
+        const root = document.documentElement;
+        root.style.setProperty("--theme-x", `${xPct}%`);
+        root.style.setProperty("--theme-y", `${yPct}%`);
+        void root.offsetHeight;
+
+        const style = document.createElement("style");
+        style.textContent = `@keyframes theme-reveal{from{clip-path:circle(0px at ${xPct}% ${yPct}%)}to{clip-path:circle(150% at ${xPct}% ${yPct}%)}}`;
+        document.head.appendChild(style);
+
+        try {
+          const transition = viewDocument.startViewTransition(() => apply());
+          const remove = () => style.remove();
+          transition.finished.then(remove, remove);
+        } catch {
+          style.remove();
+          apply();
+        }
       },
     }),
     [theme],

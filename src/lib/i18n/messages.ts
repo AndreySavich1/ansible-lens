@@ -23,6 +23,7 @@ export const messages = {
     "nav.profile": "Profile",
     "shell.collapseSidebar": "Collapse sidebar",
     "shell.expandSidebar": "Expand sidebar",
+    "shell.env": "env",
     "shell.repoStatus": "Repository status",
     "shell.branch": "Branch",
     "shell.commit": "Commit",
@@ -35,6 +36,12 @@ export const messages = {
     "shell.envHintDetected":
       "Detected from inventory groups, host names or vars. Hosts without markers stay visible in every env.",
     "shell.search": "Search infrastructure…",
+    "shell.docs": "Documentation",
+    "docs.title": "Documentation",
+    "docs.lead":
+      "Ansible Lens is a map and control panel over the Ansible Git repository you already have. The guide covers installation, the interface, preview and apply, and how SSH and Vault reach the container.",
+    "docs.openGuide": "Open the guide",
+    "docs.container": "Passing variables into the container",
     "shell.sync": "Sync",
     "shell.syncRoles": "Sync + roles",
     "shell.pendingTitle": "Uncommitted changes",
@@ -608,6 +615,7 @@ export const messages = {
     "nav.profile": "Профиль",
     "shell.collapseSidebar": "Свернуть меню",
     "shell.expandSidebar": "Развернуть меню",
+    "shell.env": "окружение",
     "shell.repoStatus": "Состояние репозитория",
     "shell.branch": "Ветка",
     "shell.commit": "Коммит",
@@ -620,6 +628,12 @@ export const messages = {
     "shell.envHintDetected":
       "Определено из групп, имён хостов или vars. Хосты без маркеров видны во всех окружениях.",
     "shell.search": "Поиск по инфраструктуре…",
+    "shell.docs": "Документация",
+    "docs.title": "Документация",
+    "docs.lead":
+      "Ansible Lens — карта и пульт над Git-репозиторием с Ansible, который у вас уже есть. В руководстве — установка, интерфейс, preview и apply, и как в контейнер попадают SSH и Vault.",
+    "docs.openGuide": "Открыть руководство",
+    "docs.container": "Переменные в контейнер",
     "shell.sync": "Синк",
     "shell.syncRoles": "Синк + роли",
     "shell.pendingTitle": "Незакоммиченные изменения",
