@@ -8,7 +8,9 @@ import {
   useProjectPlaybooks,
   useProjectRoles,
   useRepository,
+  useRepositoryReadme,
 } from "@/lib/api/hooks";
+import { ReadmePanel } from "@/components/readme-panel";
 import { useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
@@ -29,6 +31,7 @@ function OverviewPage() {
   const { data: hosts = [] } = useHosts(project);
   const { data: playbooks = [] } = useProjectPlaybooks(project);
   const { data: roles = [] } = useProjectRoles(project);
+  const { data: readme } = useRepositoryReadme("");
 
   if (repo && !repo.configured) {
     return (
@@ -95,6 +98,12 @@ function OverviewPage() {
           ))}
         </Panel>
       </div>
+      <ReadmePanel
+        title={t("overview.readme")}
+        content={readme?.content}
+        baseDir={readme?.directory ?? ""}
+        className="mt-3"
+      />
     </>
   );
 }

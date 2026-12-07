@@ -218,7 +218,6 @@ function RepositoryPage() {
                   binary={fs.binary}
                   truncated={fs.truncated}
                   redacted={fs.redacted}
-                  vaultDecrypted={fs.vault_decrypted ?? false}
                   line={line}
                   git={fs.git}
                   history={fs.history}
@@ -249,7 +248,6 @@ function FileViewer({
   binary,
   truncated,
   redacted,
-  vaultDecrypted = false,
   line,
   git,
   history,
@@ -260,7 +258,6 @@ function FileViewer({
   binary: boolean;
   truncated: boolean;
   redacted: boolean;
-  vaultDecrypted?: boolean;
   line: number;
   git: {
     commit: string | null;
@@ -293,7 +290,6 @@ function FileViewer({
           <span className="text-[11px] text-muted-foreground">{git.author}</span>
         ) : null}
         {redacted ? <Chip tone="warning">{t("repository.redacted")}</Chip> : null}
-        {vaultDecrypted ? <Chip tone="success">{t("repository.vaultDecrypted")}</Chip> : null}
         {truncated ? <Chip tone="warning">{t("repository.truncated")}</Chip> : null}
         {webUrl ? (
           <a

@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi.responses import Response
 
 from app.execution.command_builder import CommandBuildError, PreviewRequest, build_preview_command
 from app.execution.runner import launch_playbook
@@ -37,6 +38,7 @@ from app.schemas.models import (
     RepoConnectRequest,
     RepoConnectionOut,
     RepoFsOut,
+    ReadmeOut,
     RepoHealthOut,
     RepoSyncOut,
     RepoSyncPipelineOut,
@@ -272,10 +274,42 @@ def get_repository_fs(user: CurrentUser, path: str = "") -> RepoFsOut:
     from app.services.repo_files import inspect_path
 
     try:
-        payload = inspect_path(_require_repo(), path, reveal=user.can(REVEAL_SECRETS))
+        payload = inspect_path(_require_repo(), path, reveal=False)
     except PathTraversalError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return RepoFsOut(**payload)
+
+
+@router.get("/repository/readme", response_model=ReadmeOut)
+def get_repository_readme(user: CurrentUser, dir: str = "") -> ReadmeOut:
+    ensure_permission(user, VIEW)
+    from app.security.paths import PathTraversalError
+    from app.services.repo_files import readme_for_directory
+
+    try:
+        found = readme_for_directory(_require_repo(), dir)
+    except PathTraversalError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not found:
+        return ReadmeOut(directory=dir.strip().strip("/"))
+    return ReadmeOut(**found)
+
+
+@router.get("/repository/raw")
+def get_repository_raw(user: CurrentUser, path: str) -> Response:
+    ensure_permission(user, VIEW)
+    from app.security.paths import PathTraversalError
+    from app.services.repo_files import read_image_bytes
+
+    try:
+        data, media = read_image_bytes(_require_repo(), path)
+    except PathTraversalError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="not found") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return Response(content=data, media_type=media, headers={"Cache-Control": "private, max-age=300"})
 
 
 @router.get("/repository/connection", response_model=RepoConnectionOut)
@@ -1078,6 +1112,20 @@ def get_role(role: str, user: CurrentUser) -> RoleOut:
     return item
 
 
+@router.get("/roles/{role}/readme", response_model=ReadmeOut)
+def get_role_readme(role: str, user: CurrentUser) -> ReadmeOut:
+    ensure_permission(user, VIEW)
+    item = to_role(store.get(), role)
+    if item is None:
+        raise HTTPException(status_code=404, detail=f"role not found: {role}")
+    from app.services.repo_files import readme_for_role
+
+    found = readme_for_role(_require_repo(), name=item.name, short=item.short, src=item.src)
+    if not found:
+        return ReadmeOut()
+    return ReadmeOut(**found)
+
+
 @router.get("/roles/{role}/versions", response_model=RoleVersionsOut)
 def get_role_versions(role: str, user: CurrentUser) -> RoleVersionsOut:
     ensure_permission(user, VIEW)
@@ -1197,7 +1245,7 @@ def list_variables(project: str, user: CurrentUser, environment: str | None = No
         index,
         project,
         repo_root=repo_root,
-        reveal=user.can(REVEAL_SECRETS, project),
+        reveal=False,
     )
     if environment and catalog is not None and catalog.detected:
         filtered = []
@@ -1239,7 +1287,7 @@ def get_variable_trace(project: str, host: str, variable: str, user: CurrentUser
         host,
         variable,
         repo_root=repo_root,
-        reveal=user.can(REVEAL_SECRETS, project),
+        reveal=False,
     )
     if result is None:
         raise HTTPException(status_code=404, detail="variable trace unavailable")

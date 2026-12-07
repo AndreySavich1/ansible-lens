@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Chip, KeyVal, PageHeader, Panel } from "@/components/primitives";
 import { useAppState } from "@/lib/app-state";
@@ -20,11 +21,9 @@ import {
   useSshConfig,
   useSaveSshConfig,
   useClearSshConfig,
-  useVaultConfig,
-  useSaveVaultConfig,
-  useClearVaultConfig,
 } from "@/lib/api/hooks";
 import { FieldInput, FieldLabel, FieldSelect } from "@/components/crud-form";
+import { Switch } from "@/components/ui/switch";
 import { ApiError } from "@/lib/api/client";
 import { useI18n, useT } from "@/lib/i18n";
 import type { Locale, MessageKey } from "@/lib/i18n";
@@ -40,7 +39,6 @@ const SETUP_LABEL: Record<string, MessageKey> = {
   token: "settings.check.token",
   dirty: "settings.check.dirty",
   ssh: "settings.check.ssh",
-  vault: "settings.check.vault",
 };
 
 const SETUP_WHY: Record<string, MessageKey> = {
@@ -53,7 +51,6 @@ const SETUP_WHY: Record<string, MessageKey> = {
   token: "settings.checkWhy.token",
   dirty: "settings.checkWhy.dirty",
   ssh: "settings.checkWhy.ssh",
-  vault: "settings.checkWhy.vault",
 };
 
 export const Route = createFileRoute("/settings")({
@@ -132,29 +129,35 @@ function SettingsPage() {
       <PageHeader title={t("settings.title")} subtitle={t("settings.subtitle")} />
 
       <Panel title={t("settings.appearance")} className="mb-3">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
+          <label className="flex items-center gap-2">
             <span className="text-[12px] text-muted-foreground">{t("common.theme")}</span>
-            <select
-              className="mono h-7 rounded-sm border border-border bg-background px-2 text-[12px]"
-              value={theme}
-              onChange={(e) => setTheme(e.target.value as Theme)}
-            >
-              <option value="dark">{t("common.themeDark")}</option>
-              <option value="light">{t("common.themeLight")}</option>
-            </select>
-          </div>
-          <div className="flex items-center gap-2">
+            <span className="relative inline-flex">
+              <select
+                className="h-8 w-36 appearance-none rounded-full border border-border bg-background pl-3 pr-9 text-[12px] outline-none"
+                value={theme}
+                onChange={(e) => setTheme(e.target.value as Theme)}
+              >
+                <option value="dark">{t("common.themeDark")}</option>
+                <option value="light">{t("common.themeLight")}</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            </span>
+          </label>
+          <label className="flex items-center gap-2">
             <span className="text-[12px] text-muted-foreground">{t("common.language")}</span>
-            <select
-              className="mono h-7 rounded-sm border border-border bg-background px-2 text-[12px]"
-              value={locale}
-              onChange={(e) => setLocale(e.target.value as Locale)}
-            >
-              <option value="en">{t("common.english")}</option>
-              <option value="ru">{t("common.russian")}</option>
-            </select>
-          </div>
+            <span className="relative inline-flex">
+              <select
+                className="h-8 w-36 appearance-none rounded-full border border-border bg-background pl-3 pr-9 text-[12px] outline-none"
+                value={locale}
+                onChange={(e) => setLocale(e.target.value as Locale)}
+              >
+                <option value="en">{t("common.english")}</option>
+                <option value="ru">{t("common.russian")}</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            </span>
+          </label>
         </div>
         <p className="mt-2 text-[12px] text-muted-foreground">{t("settings.appearanceHint")}</p>
       </Panel>
@@ -173,11 +176,10 @@ function SettingsPage() {
       <Panel title={t("settings.checkDiffTitle")} className="mt-3">
         <p className="mb-2 text-[12px] text-muted-foreground">{t("settings.checkDiffHint")}</p>
         <label className="flex items-center gap-2 text-[12px]">
-          <input
-            type="checkbox"
+          <Switch
             checked={runDefaults?.check_diff !== false}
             disabled={setRunDefaults.isPending || !runDefaults}
-            onChange={(e) => setRunDefaults.mutate({ check_diff: e.target.checked })}
+            onCheckedChange={(checked) => setRunDefaults.mutate({ check_diff: checked })}
           />
           {t("settings.checkDiffEnable")}
         </label>
@@ -185,7 +187,6 @@ function SettingsPage() {
 
       {me?.global_role === "admin" ? <AuthProvidersPanel /> : null}
       <SshHostsPanel canEdit={me?.global_role === "admin" || me?.global_role === "operator"} />
-      <VaultPanel canEdit={me?.global_role === "admin" || me?.global_role === "operator"} />
       <Panel title={t("settings.repository")} className="mt-3">
         <KeyVal k={t("settings.repoNameLabel")} v={repo?.name} />
         <KeyVal k={t("settings.repoPathLabel")} v={repo?.path} />
@@ -358,13 +359,7 @@ function SettingsPage() {
             <div className="mb-2 text-[12px] text-muted-foreground">{t("settings.autoSync")}</div>
             <div className="flex flex-wrap items-center gap-2">
               <label className="flex items-center gap-2 text-[12px] text-muted-foreground">
-                <input
-                  type="checkbox"
-                  checked={autoSyncEnabled}
-                  onChange={(e) => {
-                    setAutoSyncEnabled(e.target.checked);
-                  }}
-                />
+                <Switch checked={autoSyncEnabled} onCheckedChange={setAutoSyncEnabled} />
                 {t("settings.autoSyncEnable")}
               </label>
               <input
@@ -578,80 +573,6 @@ function SshHostsPanel({ canEdit }: { canEdit: boolean }) {
   );
 }
 
-function VaultPanel({ canEdit }: { canEdit: boolean }) {
-  const t = useT();
-  const { data } = useVaultConfig();
-  const save = useSaveVaultConfig();
-  const clear = useClearVaultConfig();
-  const [password, setPassword] = useState("");
-
-  useEffect(() => {
-    if (save.isSuccess) setPassword("");
-  }, [save.isSuccess]);
-
-  const statusLabel =
-    data?.source === "mounted"
-      ? t("settings.vaultMounted")
-      : data?.source === "stored"
-        ? t("settings.vaultStored")
-        : data?.source === "env"
-          ? t("settings.vaultEnv")
-          : t("settings.vaultMissing");
-
-  return (
-    <Panel title={t("settings.vaultTitle")} className="mt-3">
-      <p className="mb-3 text-[12px] text-muted-foreground">{t("settings.vaultHint")}</p>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <Chip tone={data?.configured ? "success" : "warning"}>{statusLabel}</Chip>
-        {data?.can_decrypt ? <Chip tone="muted">{t("settings.vaultDecryptEnabled")}</Chip> : null}
-      </div>
-      <div>
-        <FieldLabel>{t("settings.vaultPassword")}</FieldLabel>
-        <FieldInput
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder={
-            data?.configured
-              ? t("settings.tokenSavedMasked")
-              : t("settings.vaultPasswordPlaceholder")
-          }
-          autoComplete="off"
-          disabled={!canEdit}
-        />
-      </div>
-      {canEdit ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            className="h-7 rounded-sm border border-border px-2 text-[12px] hover:border-border-strong disabled:opacity-60"
-            disabled={save.isPending || !password.trim()}
-            onClick={() => save.mutate({ password: password.trim() })}
-          >
-            {save.isPending ? t("settings.vaultSaving") : t("settings.vaultSave")}
-          </button>
-          {data?.source === "stored" ? (
-            <button
-              type="button"
-              className="h-7 rounded-sm border border-border px-2 text-[12px] hover:border-border-strong disabled:opacity-60"
-              disabled={clear.isPending}
-              onClick={() => clear.mutate()}
-            >
-              {clear.isPending ? t("settings.vaultRemoving") : t("settings.vaultRemove")}
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-      {save.isSuccess ? (
-        <p className="mt-2 text-[12px] text-emerald-400">{t("settings.vaultSaved")}</p>
-      ) : null}
-      {save.isError || clear.isError ? (
-        <p className="mt-2 text-[12px] text-red-400">{formatApiError(save.error ?? clear.error)}</p>
-      ) : null}
-    </Panel>
-  );
-}
-
 const PROVIDER_ORDER = ["gitlab", "github", "google", "oidc"] as const;
 
 function emptyProvider() {
@@ -735,11 +656,7 @@ function AuthProvidersPanel() {
         </div>
       </div>
       <label className="mt-3 flex items-center gap-2 text-[12px] text-muted-foreground">
-        <input
-          type="checkbox"
-          checked={allowRegistration}
-          onChange={(e) => setAllowRegistration(e.target.checked)}
-        />
+        <Switch checked={allowRegistration} onCheckedChange={setAllowRegistration} />
         {t("settings.allowRegistration")}
       </label>
       <div className="mt-3 space-y-3">
@@ -751,10 +668,9 @@ function AuthProvidersPanel() {
               <div className="mb-2 flex items-center gap-2">
                 <span className="text-[12px] font-medium">{meta?.label ?? id}</span>
                 <label className="ml-auto flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                  <input
-                    type="checkbox"
+                  <Switch
                     checked={row.enabled}
-                    onChange={(e) => patch(id, "enabled", e.target.checked)}
+                    onCheckedChange={(checked) => patch(id, "enabled", checked)}
                   />
                   {t("settings.oauthEnabled")}
                 </label>

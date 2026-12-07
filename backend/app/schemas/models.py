@@ -509,6 +509,12 @@ class RepoFsOut(APIModel):
     vault_decrypted: bool = False
 
 
+class ReadmeOut(APIModel):
+    path: str | None = None
+    content: str | None = None
+    directory: str = ""
+
+
 class AuthProviderPublicOut(APIModel):
     id: str
     label: str

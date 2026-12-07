@@ -46,14 +46,9 @@ def load_vars_file(path: Path) -> tuple[dict[str, Any], dict[str, int]]:
         raw = path.read_text(encoding="utf-8")
     except OSError:
         return {}, {}
-    text = raw
     if raw.lstrip().startswith("$ANSIBLE_VAULT"):
-        from app.services.vault_config import decrypt_vault_ciphertext
-
-        decrypted = decrypt_vault_ciphertext(raw)
-        if not decrypted:
-            return {}, {}
-        text = decrypted
+        return {}, {}
+    text = raw
     try:
         data = yaml.load(text, Loader=_LineLoader) or {}
     except yaml.YAMLError:

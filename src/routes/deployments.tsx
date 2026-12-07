@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
+import { SuggestInput, type SuggestGroup } from "@/components/crud-form";
 import { Chip, KeyVal, PageHeader, Panel } from "@/components/primitives";
 import {
   DiffView,
@@ -12,6 +13,7 @@ import {
 import { useAppState } from "@/lib/app-state";
 import {
   useApplyRun,
+  useGroups,
   useHosts,
   usePreviewRun,
   useProjectPlaybooks,
@@ -52,8 +54,10 @@ function DeploymentsPage() {
   const { project, environment } = useAppState();
   const t = useT();
   const { data: playbooks = [] } = useProjectPlaybooks(project);
+  const { data: groups = [] } = useGroups(project);
   const { playbook: playbookFromSearch } = Route.useSearch();
-  const [playbook, setPlaybook] = useState<string>("");
+  const [playbook, setPlaybook] = useState(playbookFromSearch ?? "");
+  const seededPlaybook = useRef(Boolean(playbookFromSearch));
   const [limit, setLimit] = useState("");
   const [tags, setTags] = useState("");
   const [selectedTask, setSelectedTask] = useState<number | null>(null);
@@ -70,10 +74,23 @@ function DeploymentsPage() {
     if (!liveId) return;
     window.sessionStorage.setItem("ax.live-run", liveId);
   }, [liveId]);
+  useEffect(() => {
+    if (!playbookFromSearch) return;
+    setPlaybook(playbookFromSearch);
+    seededPlaybook.current = true;
+  }, [playbookFromSearch]);
+  useEffect(() => {
+    if (seededPlaybook.current || playbook) return;
+    const first = playbooks.find((item) => item.project === project)?.path;
+    if (!first) return;
+    setPlaybook(first);
+    seededPlaybook.current = true;
+  }, [playbook, playbooks, project]);
+
   const preview = usePreviewRun();
   const apply = useApplyRun();
 
-  const activePlaybook = playbook || playbookFromSearch || playbooks[0]?.path || "";
+  const activePlaybook = playbook;
   const activePlaybookMeta = playbooks.find((p) => p.path === activePlaybook);
   const tagSuggestions = useMemo(() => {
     const fromRoles = (activePlaybookMeta?.roles ?? []).flatMap((role) => {
@@ -82,6 +99,52 @@ function DeploymentsPage() {
     });
     return [...new Set(fromRoles)];
   }, [activePlaybookMeta?.roles]);
+  const playbookGroups = useMemo<SuggestGroup[]>(() => {
+    const buckets = new Map<string, { value: string; hint?: string }[]>();
+    for (const item of playbooks) {
+      if (item.project !== project) continue;
+      const slash = item.path.lastIndexOf("/");
+      const label = slash > 0 ? item.path.slice(0, slash) : t("deployments.playbook");
+      const list = buckets.get(label) ?? [];
+      list.push(item.hosts_pattern ? { value: item.path, hint: item.hosts_pattern } : { value: item.path });
+      buckets.set(label, list);
+    }
+    return [...buckets.entries()].map(([label, options]) => ({ id: label, label, options }));
+  }, [playbooks, project, t]);
+  const limitGroups = useMemo<SuggestGroup[]>(
+    () => [
+      {
+        id: "hosts",
+        label: t("deployments.suggestHosts"),
+        options: hosts
+          .filter((host) => host.project === project)
+          .map((host) => (host.ip ? { value: host.name, hint: host.ip } : { value: host.name })),
+      },
+      {
+        id: "groups",
+        label: t("deployments.suggestGroups"),
+        options: groups.filter((group) => group.project === project).map((group) => group.name),
+      },
+    ],
+    [groups, hosts, project, t],
+  );
+  const tagGroups = useMemo<SuggestGroup[]>(() => {
+    const current = new Set(tagSuggestions);
+    const others = new Set<string>();
+    for (const item of playbooks) {
+      if (item.project !== project || item.path === activePlaybook) continue;
+      for (const role of item.roles) {
+        const short = role.includes(".") ? role.split(".").pop()! : role;
+        if (!current.has(role)) others.add(role);
+        if (!current.has(short)) others.add(short);
+      }
+    }
+    return [
+      { id: "playbook", label: t("deployments.suggestThisPlaybook"), options: tagSuggestions },
+      { id: "project", label: t("deployments.suggestProjectRoles"), options: [...others] },
+    ];
+  }, [activePlaybook, playbooks, project, t, tagSuggestions]);
+  const tagQuery = tags.match(/[^,\s]*$/)?.[0] ?? "";
 
   const parsedTags = useMemo(
     () =>
@@ -171,18 +234,15 @@ function DeploymentsPage() {
               <span className="mb-1 block text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
                 {t("deployments.playbook")}
               </span>
-              <select
-                className="mono h-9 w-full rounded-sm border border-border bg-background px-2 text-[12.5px] outline-none focus:border-primary/60"
-                value={activePlaybook}
-                onChange={(e) => setPlaybook(e.target.value)}
-              >
-                {playbooks.length === 0 ? <option value="">—</option> : null}
-                {playbooks.map((p) => (
-                  <option key={p.path} value={p.path}>
-                    {p.path}
-                  </option>
-                ))}
-              </select>
+              <SuggestInput
+                className="h-9 text-[12.5px]"
+                value={playbook}
+                onChange={setPlaybook}
+                groups={playbookGroups}
+                showAllWhenEmpty
+                maxItems={30}
+                placeholder={t("deployments.playbook")}
+              />
             </label>
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -190,35 +250,34 @@ function DeploymentsPage() {
                 <span className="mb-1 block text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
                   {t("deployments.limit")}
                 </span>
-                <input
-                  className="mono h-9 w-full rounded-sm border border-border bg-background px-2 text-[12.5px] outline-none focus:border-primary/60"
-                  list="lens-host-limit"
-                  placeholder={t("deployments.limitPlaceholder")}
+                <SuggestInput
+                  className="h-9 text-[12.5px]"
                   value={limit}
-                  onChange={(e) => setLimit(e.target.value)}
+                  onChange={setLimit}
+                  groups={limitGroups}
+                  showAllWhenEmpty
+                  maxItems={30}
+                  placeholder={t("deployments.limitPlaceholder")}
                 />
-                <datalist id="lens-host-limit">
-                  {hosts.map((h) => (
-                    <option key={h.name} value={h.name} />
-                  ))}
-                </datalist>
               </label>
               <label className="block min-w-0">
                 <span className="mb-1 block text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
                   {t("deployments.tags")}
                 </span>
-                <input
-                  className="mono h-9 w-full rounded-sm border border-border bg-background px-2 text-[12.5px] outline-none focus:border-primary/60"
-                  list="lens-role-tags"
-                  placeholder={t("deployments.tagsPlaceholder")}
+                <SuggestInput
+                  className="h-9 text-[12.5px]"
                   value={tags}
-                  onChange={(e) => setTags(e.target.value)}
+                  filterText={tagQuery}
+                  onChange={setTags}
+                  onPick={(next) => {
+                    const kept = tags.replace(/[^,\s]*$/, "");
+                    setTags(`${kept}${next}`);
+                  }}
+                  groups={tagGroups}
+                  showAllWhenEmpty
+                  maxItems={30}
+                  placeholder={t("deployments.tagsPlaceholder")}
                 />
-                <datalist id="lens-role-tags">
-                  {tagSuggestions.map((tag) => (
-                    <option key={tag} value={tag} />
-                  ))}
-                </datalist>
               </label>
             </div>
 

@@ -3,8 +3,10 @@ import { useState } from "react";
 import { useAppState } from "@/lib/app-state";
 import { PageHeader, Chip } from "@/components/primitives";
 import { InfrastructureMap } from "@/components/infrastructure-map";
-import { useEnvironments } from "@/lib/api/hooks";
+import { ReadmePanel } from "@/components/readme-panel";
+import { useEnvironments, useRepositoryReadme } from "@/lib/api/hooks";
 import { FALLBACK_ENVIRONMENTS } from "@/lib/types";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/infrastructure")({
@@ -22,7 +24,9 @@ export const Route = createFileRoute("/infrastructure")({
 
 function InfrastructurePage() {
   const { project, environment } = useAppState();
+  const t = useT();
   const { data: envCatalog } = useEnvironments();
+  const { data: readme } = useRepositoryReadme("");
   const [filterEnv, setFilterEnv] = useState(true);
   const envOptions = envCatalog?.environments?.length
     ? envCatalog.environments
@@ -78,6 +82,12 @@ function InfrastructurePage() {
         filterEnv={scopeEnvironments && filterEnv}
         detectedEnvironments={envCatalog?.environments ?? []}
         filtersHosts={scopeEnvironments}
+      />
+      <ReadmePanel
+        title={t("overview.readme")}
+        content={readme?.content}
+        baseDir={readme?.directory ?? ""}
+        className="mt-3"
       />
     </>
   );

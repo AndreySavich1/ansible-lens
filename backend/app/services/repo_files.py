@@ -32,6 +32,16 @@ TEXT_SUFFIXES = {
     ".toml",
 }
 TEXT_NAMES = {"hosts", "ansible.cfg", "makefile", "dockerfile", "inventory"}
+README_NAMES = ("README.md", "readme.md", "README.rst", "README.txt", "README")
+IMAGE_MEDIA = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+    ".svg": "image/svg+xml",
+}
+MAX_IMAGE_BYTES = 4 * 1024 * 1024
 
 
 def inspect_path(repo: Path, relative: str, *, reveal: bool = False) -> dict:
@@ -214,6 +224,67 @@ def _web_url(remote: str | None, branch: str | None, relative: str) -> str | Non
         return f"{https}/blob/{ref}/{relative}"
     # GitLab-style
     return f"{https}/-/blob/{ref}/{relative}"
+
+
+def readme_for_directory(repo: Path, directory: str) -> dict | None:
+    """Return the first README in a repository directory, or None."""
+    rel = (directory or "").strip().strip("/")
+    root = repo.resolve()
+    target = root if not rel else resolve_under(root, rel)
+    if not target.is_dir():
+        return None
+    for name in README_NAMES:
+        candidate = target / name
+        if not candidate.is_file():
+            continue
+        inspected = inspect_path(repo, safe_relpath(root, candidate), reveal=False)
+        content = inspected.get("content")
+        if inspected.get("kind") != "file" or not content:
+            continue
+        return {"path": inspected["path"], "content": content, "directory": rel}
+    return None
+
+
+def readme_for_role(repo: Path, *, name: str, short: str, src: str) -> dict | None:
+    """Look for a role README under its source path and the usual roles/ checkout."""
+    from app.indexing.requirements import installed_role_name
+
+    dirs: list[str] = []
+    source = (src or "").strip().rstrip("/")
+    if source and "://" not in source and not source.startswith("git@"):
+        dirs.append(source)
+    for folder in (name, short, installed_role_name(source) if source else ""):
+        if folder:
+            dirs.append(f"roles/{folder}")
+    seen: set[str] = set()
+    for directory in dirs:
+        if directory in seen:
+            continue
+        seen.add(directory)
+        try:
+            found = readme_for_directory(repo, directory)
+        except PathTraversalError:
+            continue
+        if found:
+            return found
+    return None
+
+
+def read_image_bytes(repo: Path, relative: str) -> tuple[bytes, str]:
+    """Read a raster or SVG image from the repository. Rejects other file types."""
+    rel = (relative or "").strip().lstrip("/")
+    if not rel:
+        raise ValueError("path required")
+    target = resolve_under(repo.resolve(), rel)
+    if not target.is_file():
+        raise FileNotFoundError(rel)
+    media = IMAGE_MEDIA.get(target.suffix.lower())
+    if media is None:
+        raise ValueError("not an image")
+    size = target.stat().st_size
+    if size > MAX_IMAGE_BYTES:
+        raise ValueError("image too large")
+    return target.read_bytes(), media
 
 
 def _remote_to_https(remote: str) -> str | None:

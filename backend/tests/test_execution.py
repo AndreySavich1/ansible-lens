@@ -165,7 +165,11 @@ def test_ansible_env_adds_repo_roles(tmp_path: Path, monkeypatch) -> None:
     from app.execution.store import _ansible_env
 
     monkeypatch.setenv("ANSIBLE_ROLES_PATH", "/opt/shared-roles")
+    monkeypatch.setenv("ANSIBLE_VAULT_PASSWORD_FILE", "/run/lens_vault_pass")
+    monkeypatch.setenv("LENS_VAULT_PASSWORD", "secret")
     env = _ansible_env(tmp_path)
+    assert "ANSIBLE_VAULT_PASSWORD_FILE" not in env
+    assert "LENS_VAULT_PASSWORD" not in env
     paths = env["ANSIBLE_ROLES_PATH"].split(":")
     assert str(tmp_path / "roles") in paths
     assert "/opt/shared-roles" in paths

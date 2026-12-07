@@ -8,7 +8,6 @@ from app.indexing.layout import detect_repo_layout
 from app.indexing.store import store
 from app.services.repository_config import get_repository_settings, repository_has_token
 from app.services.ssh_config import get_ssh_remote_user, ssh_client_path, ssh_has_key
-from app.services.vault_config import vault_has_password
 
 CheckStatus = Literal["ok", "warn", "fail"]
 
@@ -122,18 +121,6 @@ def assess_repository_health() -> dict[str, Any]:
                 "warn",
                 "SSH to hosts",
                 "no private key in Settings — Lens will not be able to log into managed hosts",
-            )
-        )
-
-    if vault_has_password():
-        checks.append(_check("vault", "ok", "Ansible Vault", "password configured — decrypt and playbook runs enabled"))
-    else:
-        checks.append(
-            _check(
-                "vault",
-                "warn",
-                "Ansible Vault",
-                "no vault password — encrypted vars stay hidden and vault playbooks may fail",
             )
         )
 

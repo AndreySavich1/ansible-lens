@@ -47,7 +47,7 @@ Ansible Lens connects to your existing Git repository and turns it into a living
 | --- | --- |
 | **Explore** | Projects, hosts, groups, playbooks and roles in one place, with full-text search and an interactive infrastructure map. |
 | **Trace variables** | See every layer that defines a variable for a host, from role defaults to `host_vars`, in Ansible's precedence order, with a link to the exact file and line. |
-| **Ansible Vault** | Encrypted values are decrypted for trusted roles and shown as `[ SECRET ]` to everyone else. The password never leaves the server. |
+| **Secrets stay hidden** | Vault-encrypted values are never decrypted in the interface. They are shown as `[ SECRET ]`. |
 | **Preview, then apply** | Run `ansible-playbook --check --diff` from the browser with live output, review the diff, then apply exactly the same commit. |
 | **Production guard** | Lens resolves which hosts a run will reach. If any of them are production, the run needs the `deploy_production` permission, whatever environment was selected in the UI. |
 | **Changes as merge requests** | Edit variables and hosts in the UI. Lens commits them to a branch and opens a GitLab merge request on top of the latest main. |
@@ -84,15 +84,15 @@ All state — the SQLite database, cloned repositories and encryption keys — l
 
 ### Running playbooks against real hosts
 
-Lens runs `ansible-playbook` inside the container, using the hosts and connection variables from your inventory. To reach your hosts, mount an SSH key and, if you use Vault, a password file:
+Lens runs `ansible-playbook` inside the container, using the hosts and connection variables from your inventory. To reach your hosts, mount an SSH key:
 
 ```bash
 cp docker-compose.override.example.yml docker-compose.override.yml
-# set LENS_SSH_KEY and LENS_VAULT_PASSWORD_FILE in .env
+# set LENS_SSH_KEY in .env
 docker compose up -d
 ```
 
-The key and the Vault password can also be uploaded in **Settings**. See [Passing SSH, Vault and secrets into the container](docs/en/CONTAINER_ENV.md) for every option.
+The key can also be uploaded in **Settings**. See [Passing SSH and secrets into the container](docs/en/CONTAINER_ENV.md) for every option.
 
 ### Describing your environments
 
@@ -128,7 +128,6 @@ Everything is optional. The most common settings:
 | `LENS_REPO_TOKEN` | — | Access token for a private repository. |
 | `REPO_TOKEN_KEY` | generated | Stable key used to encrypt stored Git tokens. Set it in production. |
 | `LENS_SSH_KEY` | — | Host path to the private key used by `ansible-playbook`. |
-| `LENS_VAULT_PASSWORD_FILE` | — | Host path to the Ansible Vault password file. |
 | `LENS_RUN_TIMEOUT_SEC` | `3600` | Hard limit for a single playbook run. |
 
 OAuth providers (GitLab, GitHub, Google, OIDC) are configured in **Settings → Sign-in** or through environment variables. The full list is in [`.env.example`](.env.example) and the [guide](docs/en/GUIDE.md).

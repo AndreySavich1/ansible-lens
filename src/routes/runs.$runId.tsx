@@ -234,12 +234,6 @@ function RunDetailPage() {
             (logs.data?.stderr ? `\n--- stderr ---\n${logs.data.stderr}` : "") || t("run.noLogs")}
         </pre>
       </Panel>
-
-      <Panel title={t("run.snapshot")} className="mt-3">
-        <pre className="mono max-h-[240px] overflow-auto text-[11.5px] leading-5">
-          {JSON.stringify(run.snapshot, null, 2)}
-        </pre>
-      </Panel>
     </>
   );
 }

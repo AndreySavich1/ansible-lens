@@ -64,23 +64,16 @@ def _host_value(client: TestClient, name: str, user: str = "admin") -> object:
     return item["hosts"][0]["effectiveValue"]
 
 
-def test_vault_values_appear_after_password_is_saved(vault_client: TestClient) -> None:
+def test_vault_values_stay_hidden_after_password_is_saved(vault_client: TestClient) -> None:
     assert _host_value(vault_client, "db_password") == "[ SECRET ]"
 
     saved = vault_client.put("/api/vault", json={"password": _PASSWORD})
     assert saved.status_code == 200
 
-    assert _host_value(vault_client, "db_password") == "inline-s3cret"
-    assert _host_value(vault_client, "vault_api_token") == "file-s3cret"
-    assert _host_value(vault_client, "smtp_password") == "named-s3cret"
-
-    cleared = vault_client.delete("/api/vault")
-    assert cleared.status_code == 200
     assert _host_value(vault_client, "db_password") == "[ SECRET ]"
-    rows = vault_client.get("/api/projects/BIZDEV/variables").json()
-    assert "vault_api_token" not in {row["name"] for row in rows}
-
-    vault_client.put("/api/vault", json={"password": _PASSWORD})
+    names = {row["name"] for row in vault_client.get("/api/projects/BIZDEV/variables").json()}
+    assert "vault_api_token" not in names
+    assert "smtp_password" not in names
 
 
 def test_viewer_does_not_see_decrypted_vault(vault_client: TestClient) -> None:
@@ -93,8 +86,7 @@ def test_viewer_does_not_see_decrypted_vault(vault_client: TestClient) -> None:
     assert vault_client.put("/api/vault", json={"password": _PASSWORD}).status_code == 200
 
     assert _host_value(vault_client, "db_password", "viewer") == "[ SECRET ]"
-    assert _host_value(vault_client, "smtp_password", "viewer") == "[ SECRET ]"
-    assert _host_value(vault_client, "db_password", "operator") == "inline-s3cret"
+    assert _host_value(vault_client, "db_password", "operator") == "[ SECRET ]"
 
     trace = vault_client.get(
         "/api/projects/BIZDEV/hosts/biz-ci-cd-demo/variables/db_password/trace",
@@ -107,10 +99,11 @@ def test_viewer_does_not_see_decrypted_vault(vault_client: TestClient) -> None:
     as_viewer = vault_client.get("/api/repository/fs", params={"path": path}, headers={"X-User-Id": "viewer"}).json()
     as_admin = vault_client.get("/api/repository/fs", params={"path": path}, headers={"X-User-Id": "admin"}).json()
     assert "inline-s3cret" not in (as_viewer["content"] or "")
+    assert "inline-s3cret" not in (as_admin["content"] or "")
     assert not as_viewer.get("vault_decrypted")
-    assert "inline-s3cret" in (as_admin["content"] or "")
+    assert not as_admin.get("vault_decrypted")
 
     trace = vault_client.get(
         "/api/projects/BIZDEV/hosts/biz-ci-cd-demo/variables/db_password/trace"
     ).json()
-    assert trace["effectiveValue"] == "inline-s3cret"
+    assert trace["effectiveValue"] == "[ SECRET ]"

@@ -117,6 +117,12 @@ export interface RepoFs {
   vault_decrypted?: boolean;
 }
 
+export interface RepoReadme {
+  path: string | null;
+  content: string | null;
+  directory: string;
+}
+
 export interface VaultConfig {
   configured: boolean;
   source?: string | null;

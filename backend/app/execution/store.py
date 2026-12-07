@@ -346,12 +346,13 @@ def _ansible_env(repo_root: Path | None = None) -> dict[str, str]:
         apply_ssh_env(env)
     except Exception:
         pass
-    try:
-        from app.services.vault_config import apply_vault_env
-
-        apply_vault_env(env)
-    except Exception:
-        pass
+    for key in (
+        "ANSIBLE_VAULT_PASSWORD_FILE",
+        "ANSIBLE_VAULT_PASSWORD",
+        "LENS_VAULT_PASSWORD",
+        "LENS_VAULT_PASSWORD_FILE",
+    ):
+        env.pop(key, None)
     return env
 
 

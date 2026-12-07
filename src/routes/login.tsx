@@ -1,9 +1,10 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { AnimatePresence, motion, MotionConfig } from "motion/react";
+import { useEffect, useId, useLayoutEffect, useState, type ComponentProps } from "react";
 import { BrandLogo } from "@/components/brand-logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { useAuthProviders, type WriteResult } from "@/lib/api/hooks";
 import { ApiError, apiPost, authLoginUrl, clearActAs } from "@/lib/api/client";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { useT } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/i18n/messages";
 
@@ -16,6 +17,12 @@ export const Route = createFileRoute("/login")({
   }),
   component: LoginPage,
 });
+
+const TEXT_VARIANTS = {
+  initial: { opacity: 0, filter: "blur(10px)", y: -10 },
+  animate: { opacity: 1, filter: "blur(0px)", y: 0 },
+  exit: { opacity: 0, filter: "blur(10px)", y: 10 },
+};
 
 function loginErrorMessage(error: string, t: (key: MessageKey) => string): string {
   if (!error) return "";
@@ -36,6 +43,70 @@ function formatApiError(error: unknown): string {
   return String(error ?? "unknown error");
 }
 
+function Spinner({ size = 12 }: { size?: number }) {
+  return (
+    <span className="clerk-spinner" style={{ width: size, height: size }} aria-hidden="true">
+      {Array.from({ length: 12 }).map((_, i) => (
+        <span
+          key={i}
+          className="clerk-spinner__bar"
+          style={{
+            transform: `rotate(${i * 30}deg) translate(146%)`,
+            animationDelay: `-${1.2 - i * 0.1}s`,
+          }}
+        />
+      ))}
+    </span>
+  );
+}
+
+function ConditionalField({
+  open,
+  label,
+  autoFocus,
+  ...props
+}: ComponentProps<"input"> & { open: boolean; label: string }) {
+  const [height, setHeight] = useState(0);
+  const [node, setNode] = useState<HTMLDivElement | null>(null);
+  const generatedId = useId();
+  const id = props.id ?? generatedId;
+
+  useLayoutEffect(() => {
+    if (!node) return;
+    const update = () => setHeight(node.offsetHeight);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [node]);
+
+  return (
+    <motion.div
+      className="clerk-auth__reveal"
+      initial={false}
+      animate={{ height: open ? height : 0 }}
+      style={{ willChange: "height" }}
+    >
+      <div ref={setNode} className="clerk-auth__reveal-inner">
+        <AnimatePresence initial={false} mode="popLayout">
+          {open ? (
+            <motion.div
+              key={id}
+              className="clerk-auth__field"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 0 }}
+            >
+              <label htmlFor={id}>{label}</label>
+              <input id={id} autoFocus={autoFocus} {...props} />
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+      </div>
+    </motion.div>
+  );
+}
+
 function LoginPage() {
   const t = useT();
   const navigate = useNavigate();
@@ -47,11 +118,33 @@ function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [formError, setFormError] = useState("");
 
+  const detailsVisible = mode === "register" || detailsOpen;
+
+  useEffect(() => {
+    if (!detailsVisible) return;
+    const handleKeyUp = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setPassword("");
+      setDisplayName("");
+      setFormError("");
+      setDetailsOpen(false);
+      setMode("login");
+    };
+    window.addEventListener("keyup", handleKeyUp);
+    return () => window.removeEventListener("keyup", handleKeyUp);
+  }, [detailsVisible]);
+
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (!detailsVisible) {
+      setDetailsOpen(true);
+      return;
+    }
     setFormError("");
     setPending(true);
     try {
@@ -75,113 +168,131 @@ function LoginPage() {
     }
   };
 
+  const switchMode = () => {
+    setFormError("");
+    setPassword("");
+    if (mode === "login") {
+      setMode("register");
+      setDetailsOpen(true);
+      return;
+    }
+    setDisplayName("");
+    setMode("login");
+    setDetailsOpen(false);
+  };
+
+  const pageError = loginErrorMessage(error, t);
+  const buttonLabel =
+    mode === "register" ? t("login.register") : detailsVisible ? t("login.signIn") : t("login.continue");
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="absolute right-4 top-4">
-        <ThemeToggle />
-      </div>
-      <div className="w-full max-w-sm rounded-sm border border-border bg-surface p-6">
-        <div className="mb-5 flex items-center gap-3">
-          <BrandLogo className="size-10" />
-          <div>
-            <div className="text-[16px] font-semibold tracking-tight">Ansible Lens</div>
-            <div className="text-[12px] text-muted-foreground">
-              {mode === "register" ? t("login.registerSubtitle") : t("login.subtitle")}
-            </div>
+    <MotionConfig
+      transition={{ type: "spring", bounce: 0.3, visualDuration: 0.4 }}
+      reducedMotion="user"
+    >
+      <div className="clerk-auth">
+        <div className="absolute right-4 top-4 z-10">
+          <ThemeToggle />
+        </div>
+        <div className="clerk-auth__root">
+          <div className="clerk-auth__card">
+            <BrandLogo className="clerk-auth__logo size-10" />
+            <AnimatePresence initial={false} mode="popLayout">
+              <motion.h1
+                key={mode}
+                className="clerk-auth__title"
+                variants={TEXT_VARIANTS}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+              >
+                {mode === "register" ? t("login.createTitle") : t("login.welcome")}
+              </motion.h1>
+            </AnimatePresence>
+            <AnimatePresence initial={false} mode="popLayout">
+              <motion.p
+                key={`${mode}-copy`}
+                className="clerk-auth__description"
+                variants={TEXT_VARIANTS}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+              >
+                {mode === "register" ? t("login.registerSubtitle") : t("login.subtitle")}
+              </motion.p>
+            </AnimatePresence>
+
+            {mode === "login" && data?.default_credentials ? (
+              <p className="clerk-auth__hint">{t("login.defaultHint")}</p>
+            ) : null}
+            {pageError ? <p className="clerk-auth__error">{pageError}</p> : null}
+            {formError ? <p className="clerk-auth__error">{formError}</p> : null}
+
+            <form autoComplete="off" onSubmit={(event) => void submit(event)}>
+              <div className="clerk-auth__field">
+                <label htmlFor="lens-username">{t("login.username")}</label>
+                <input
+                  id="lens-username"
+                  name="username"
+                  autoComplete="username"
+                  placeholder={t("login.username")}
+                  value={username}
+                  onChange={(event) => setUsername(event.target.value)}
+                  required
+                />
+              </div>
+              <ConditionalField
+                open={mode === "register" && detailsVisible}
+                label={t("login.displayName")}
+                name="name"
+                autoComplete="name"
+                placeholder={t("login.displayName")}
+                value={displayName}
+                onChange={(event) => setDisplayName(event.target.value)}
+              />
+              <ConditionalField
+                open={detailsVisible}
+                label={t("login.password")}
+                name="password"
+                type="password"
+                autoComplete={mode === "register" ? "new-password" : "current-password"}
+                placeholder={t("login.password")}
+                value={password}
+                autoFocus={mode === "login"}
+                onChange={(event) => setPassword(event.target.value)}
+                required={detailsVisible}
+              />
+              <button className="clerk-auth__btn clerk-auth__btn--primary" type="submit" disabled={pending}>
+                {pending ? <Spinner /> : <span>{buttonLabel}</span>}
+              </button>
+            </form>
+
+            {allowRegistration ? (
+              <button type="button" className="clerk-auth__switch" onClick={switchMode}>
+                {mode === "login" ? t("login.needAccount") : t("login.haveAccount")}
+              </button>
+            ) : null}
+
+            {isLoading ? (
+              <p className="clerk-auth__hint">{t("common.loading")}</p>
+            ) : providers.length > 0 ? (
+              <div className="clerk-auth__providers">
+                <div className="clerk-auth__or">{t("login.orContinue")}</div>
+                {providers.map((provider) => (
+                  <a
+                    key={provider.id}
+                    href={authLoginUrl(provider.login_path)}
+                    onClick={clearActAs}
+                    className="clerk-auth__btn"
+                  >
+                    {t("login.continueWith", { provider: provider.label })}
+                  </a>
+                ))}
+              </div>
+            ) : null}
           </div>
         </div>
-
-        {error ? (
-          <div className="mb-3 rounded-sm border border-destructive/40 bg-destructive/10 px-2 py-1.5 text-[12px] text-destructive">
-            {loginErrorMessage(error, t)}
-          </div>
-        ) : null}
-        {formError ? (
-          <div className="mb-3 rounded-sm border border-destructive/40 bg-destructive/10 px-2 py-1.5 text-[12px] text-destructive">
-            {formError}
-          </div>
-        ) : null}
-
-        {mode === "login" && data?.default_credentials ? (
-          <p className="mb-3 text-[12px] text-muted-foreground">{t("login.defaultHint")}</p>
-        ) : null}
-
-        <form className="space-y-2" autoComplete="off" onSubmit={(event) => void submit(event)}>
-          <input
-            className="h-9 w-full rounded-sm border border-border bg-background px-2.5 text-[13px]"
-            autoComplete="off"
-            name="lens-username"
-            placeholder={t("login.username")}
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            required
-          />
-          {mode === "register" ? (
-            <input
-              className="h-9 w-full rounded-sm border border-border bg-background px-2.5 text-[13px]"
-              placeholder={t("login.displayName")}
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-            />
-          ) : null}
-          <input
-            className="h-9 w-full rounded-sm border border-border bg-background px-2.5 text-[13px]"
-            type="password"
-            autoComplete="off"
-            name="lens-password"
-            placeholder={t("login.password")}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-          <button
-            type="submit"
-            disabled={pending}
-            className="flex h-9 w-full items-center justify-center rounded-sm bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
-          >
-            {pending
-              ? t("common.saving")
-              : mode === "register"
-                ? t("login.register")
-                : t("login.signIn")}
-          </button>
-        </form>
-
-        {allowRegistration ? (
-          <button
-            type="button"
-            className="mt-3 w-full text-center text-[12px] text-primary hover:underline"
-            onClick={() => {
-              setMode(mode === "login" ? "register" : "login");
-              setFormError("");
-              setPassword("");
-              setUsername("");
-            }}
-          >
-            {mode === "login" ? t("login.needAccount") : t("login.haveAccount")}
-          </button>
-        ) : null}
-
-        {isLoading ? (
-          <div className="mt-4 text-[12px] text-muted-foreground">{t("common.loading")}</div>
-        ) : providers.length > 0 ? (
-          <div className="mt-5 space-y-2 border-t border-border pt-4">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-              {t("login.orContinue")}
-            </div>
-            {providers.map((provider) => (
-              <a
-                key={provider.id}
-                href={authLoginUrl(provider.login_path)}
-                onClick={clearActAs}
-                className="flex h-9 items-center justify-center rounded-sm border border-border px-3 text-[13px] font-medium hover:bg-surface-2"
-              >
-                {t("login.continueWith", { provider: provider.label })}
-              </a>
-            ))}
-          </div>
-        ) : null}
       </div>
-    </div>
+    </MotionConfig>
   );
 }

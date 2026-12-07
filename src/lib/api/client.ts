@@ -41,6 +41,21 @@ async function parseError(response: Response, path: string): Promise<ApiError> {
   return new ApiError(response.status, `API ${response.status} ${path}`, body);
 }
 
+export async function apiGetBlob(path: string): Promise<Blob> {
+  if (typeof window === "undefined") {
+    throw new ApiError(0, `SSR skipped ${path}`);
+  }
+  const url = `${API_BASE}${path.startsWith("/") ? path : `/${path}`}`;
+  const response = await fetch(url, {
+    headers: authHeaders(),
+    credentials: "include",
+  });
+  if (!response.ok) {
+    throw await parseError(response, path);
+  }
+  return response.blob();
+}
+
 export async function apiGet<T>(path: string): Promise<T> {
   if (typeof window === "undefined") {
     throw new ApiError(0, `SSR skipped ${path}`);

@@ -6,8 +6,10 @@ import {
   useProposeRoleVersion,
   useRole,
   useRoleImpact,
+  useRoleReadme,
   useRoleVersions,
 } from "@/lib/api/hooks";
+import { ReadmePanel } from "@/components/readme-panel";
 import { useAppState } from "@/lib/app-state";
 import { useT } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/i18n";
@@ -38,6 +40,7 @@ function RoleDetailPage() {
   const { data: impact } = useRoleImpact(role);
   const propose = useProposeRoleVersion(role);
   const { data: hosts = [] } = useHosts(project);
+  const { data: readme } = useRoleReadme(role);
   const affected = hosts.filter((h) => h.roles.includes(role));
   const [selectedTag, setSelectedTag] = useState<string>("");
   const [manualTag, setManualTag] = useState<string>("");
@@ -235,6 +238,12 @@ function RoleDetailPage() {
           ) : null}
         </Panel>
       </div>
+      <ReadmePanel
+        title={t("roles.readme")}
+        content={readme?.content}
+        baseDir={readme?.directory ?? ""}
+        className="mt-3"
+      />
     </>
   );
 }

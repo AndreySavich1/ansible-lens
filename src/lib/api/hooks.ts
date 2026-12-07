@@ -25,6 +25,7 @@ import type {
   RepositoryConnection,
   RepoFs,
   RepoHealth,
+  RepoReadme,
   AuthConfig,
   AuthProviders,
   EnvironmentCatalog,
@@ -96,6 +97,8 @@ export const queryKeys = {
   repositoryAutoSync: ["repository", "auto-sync"] as const,
   repositorySetup: ["repository", "setup"] as const,
   repositoryFs: (path: string) => ["repository", "fs", path] as const,
+  repositoryReadme: (dir: string) => ["repository", "readme", dir] as const,
+  roleReadme: (id: string) => ["roles", id, "readme"] as const,
   ssh: ["ssh"] as const,
   vault: ["vault"] as const,
   runDefaults: ["settings", "run-defaults"] as const,
@@ -126,6 +129,21 @@ export function useRepositoryFs(path: string) {
   return useQuery({
     queryKey: queryKeys.repositoryFs(path),
     queryFn: () => apiGet<RepoFs>(`/api/repository/fs?path=${encodeURIComponent(path)}`),
+  });
+}
+
+export function useRepositoryReadme(dir = "") {
+  return useQuery({
+    queryKey: queryKeys.repositoryReadme(dir),
+    queryFn: () => apiGet<RepoReadme>(`/api/repository/readme?dir=${encodeURIComponent(dir)}`),
+  });
+}
+
+export function useRoleReadme(role: string) {
+  return useQuery({
+    queryKey: queryKeys.roleReadme(role),
+    queryFn: () => apiGet<RepoReadme>(`/api/roles/${encodeURIComponent(role)}/readme`),
+    enabled: Boolean(role),
   });
 }
 
