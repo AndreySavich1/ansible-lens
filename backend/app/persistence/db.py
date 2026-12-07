@@ -80,7 +80,7 @@ CREATE TABLE IF NOT EXISTS sessions (
 
 _lock = threading.RLock()
 _local = threading.local()
-_schema_ready = False
+_seeded_paths: set[str] = set()
 
 
 def db_path() -> Path:
@@ -91,23 +91,26 @@ def db_path() -> Path:
 
 
 def get_conn() -> sqlite3.Connection:
-    """Return a thread-local SQLite connection.
+    """Return a thread-local SQLite connection for the current database path.
 
-    FastAPI runs sync routes in a thread pool. A shared connection with
-    check_same_thread=False races and yields intermittent 401/500 on /api/me.
+    FastAPI runs sync routes on a thread pool. A connection opened for a
+    previous test database must not be reused: that database can still have
+    OAuth enabled, and the next request then answers 401.
     """
-    global _schema_ready
+    path = str(db_path())
     conn = getattr(_local, "conn", None)
-    if conn is not None:
+    if conn is not None and getattr(_local, "path", None) == path:
         return conn
+    if conn is not None:
+        conn.close()
 
-    path = db_path()
-    conn = sqlite3.connect(str(path), timeout=30.0)
+    conn = sqlite3.connect(path, timeout=30.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA busy_timeout=5000")
     conn.execute("PRAGMA synchronous=NORMAL")
     _local.conn = conn
+    _local.path = path
 
     with _lock:
         conn.executescript(_SCHEMA)
@@ -115,19 +118,19 @@ def get_conn() -> sqlite3.Connection:
         _ensure_password_columns(conn)
         _ensure_sessions_table(conn)
         conn.commit()
-        if not _schema_ready:
+        if path not in _seeded_paths:
             _seed_users(conn)
-            _schema_ready = True
+            _seeded_paths.add(path)
     return conn
 
 
 def reset_db_connection() -> None:
-    global _schema_ready
     conn = getattr(_local, "conn", None)
     if conn is not None:
         conn.close()
         _local.conn = None
-    _schema_ready = False
+        _local.path = None
+    _seeded_paths.clear()
     from app.security.session import reset_session_key_cache
     from app.services.pending_edits import disable_persistence
 

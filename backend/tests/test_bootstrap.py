@@ -49,6 +49,28 @@ def test_pending_edit_survives_restart(tmp_path: Path, monkeypatch: pytest.Monke
     get_settings.cache_clear()
 
 
+def test_connection_follows_new_database_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.persistence.db import get_conn
+    from app.security.rbac import get_user
+
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "a.db"))
+    monkeypatch.setenv("REPO_TOKEN_KEY", "test-key")
+    get_settings.cache_clear()
+    reset_db_connection()
+    first = get_conn()
+    assert get_user("admin") is not None
+
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "b.db"))
+    get_settings.cache_clear()
+    second = get_conn()
+    assert second is not first
+    assert get_user("admin") is not None
+    opened = second.execute("PRAGMA database_list").fetchone()["file"]
+    assert Path(opened).resolve() == (tmp_path / "b.db").resolve()
+    reset_db_connection()
+    get_settings.cache_clear()
+
+
 def test_restart_fails_orphaned_playbook(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from app.persistence.db import get_conn, init_db
     from app.persistence.runs import fail_orphaned_runs
