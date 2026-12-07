@@ -99,7 +99,8 @@ function scoreLoose(value: string, query: string): number {
   if (tightSubsequence(query, value)) return 3;
   if (query.length >= 3 && value.length <= 48) {
     const distance = editDistance(query, value);
-    if (distance > 0 && distance <= 2 && distance / Math.max(value.length, query.length) <= 0.4) return 4;
+    if (distance > 0 && distance <= 2 && distance / Math.max(value.length, query.length) <= 0.4)
+      return 4;
   }
   return -1;
 }
@@ -162,9 +163,7 @@ export function SuggestInput({
   const [active, setActive] = useState(0);
   const query = filterText ?? value;
   const sections = useMemo(() => {
-    const source = groups?.length
-      ? groups
-      : [{ id: "all", label: "", options: options ?? [] }];
+    const source = groups?.length ? groups : [{ id: "all", label: "", options: options ?? [] }];
     const normalized = source.map((group) => ({
       id: group.id,
       label: group.label,
@@ -174,7 +173,9 @@ export function SuggestInput({
     const completed =
       showAllWhenEmpty &&
       typed.length > 0 &&
-      normalized.some((group) => group.options.some((option) => option.value.toLowerCase() === typed));
+      normalized.some((group) =>
+        group.options.some((option) => option.value.toLowerCase() === typed),
+      );
     const effectiveQuery = completed ? "" : query;
     return normalized
       .map((group) => ({

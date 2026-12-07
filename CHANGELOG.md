@@ -7,10 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-07
+
+### Added
+
+- Repository and role README files render in the UI.
+- Deploy suggestions are grouped and limited to the current project.
+
 ### Changed
 
 - Redesigned the interface: new palette, app shell, infrastructure map and theme transition.
-- README logo and screenshots now match that design.
+- Vault-encrypted values stay `[ SECRET ]`. Lens no longer decrypts them, has no Vault settings, and does not pass a vault password to `ansible-playbook`.
+- Settings on/off controls use switches.
+
+### Removed
+
+- The run snapshot panel.
 
 ## [0.1.0] - 2026-11-30
 
@@ -30,5 +42,6 @@ First public release.
 - Forced password change for the built-in admin account on first sign-in.
 - Docker image and Docker Compose files for local and production deployments.
 
-[Unreleased]: https://github.com/AndreySavich1/ansible-lens/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/AndreySavich1/ansible-lens/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/AndreySavich1/ansible-lens/releases/tag/v0.2.0
 [0.1.0]: https://github.com/AndreySavich1/ansible-lens/releases/tag/v0.1.0

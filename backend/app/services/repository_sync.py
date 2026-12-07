@@ -257,6 +257,17 @@ def _tracked_dirty_names(dirty: str) -> list[str]:
     return [name for name in names if name]
 
 
+def _untracked_names(dirty: str) -> list[str]:
+    names: list[str] = []
+    for line in dirty.splitlines():
+        raw = line.rstrip()
+        if raw.startswith("??") or raw.startswith("!!"):
+            name = _porcelain_path(raw)
+            if name:
+                names.append(name)
+    return names
+
+
 def _porcelain_path(line: str) -> str:
     """Parse a git status --porcelain v1 line into a path."""
     if len(line) >= 4 and line[2] == " ":
@@ -269,14 +280,113 @@ def _porcelain_path(line: str) -> str:
     return rest.strip().strip('"')
 
 
-def _dirty_sync_error(dirty: str) -> RepoSyncError:
-    names = _tracked_dirty_names(dirty)
+def _dirty_names_error(names: list[str]) -> RepoSyncError:
     shown = ", ".join(names[:8])
     more = f" (+{len(names) - 8} more)" if len(names) > 8 else ""
+    detail = f" ({shown}{more})" if shown else ""
     return RepoSyncError(
         "tracked files have uncommitted local edits; commit or reset them before "
-        f"pulling remote ({shown}{more})"
+        f"pulling remote{detail}"
     )
+
+
+def _head_tree_paths(target_dir: Path) -> set[str]:
+    listed = _run_git(
+        ["git", "-C", str(target_dir), "ls-tree", "-r", "--name-only", "HEAD"],
+        timeout=20,
+    )
+    if listed.returncode != 0:
+        return set()
+    return {line.strip() for line in (listed.stdout or "").splitlines() if line.strip()}
+
+
+def _collides_with_tree(name: str, tree: set[str]) -> bool:
+    prefix = name.rstrip("/")
+    if not prefix:
+        return False
+    if prefix in tree:
+        return True
+    folder = prefix + "/"
+    return any(path.startswith(folder) for path in tree)
+
+
+def _blocking_edit_names(target_dir: Path) -> list[str]:
+    """Local edits that a pull would overwrite.
+
+    Newer Git can report a modified tracked file as untracked during checkout
+    (``would be overwritten by checkout``) while ``status`` only shows ``??``.
+    Those paths still belong to HEAD, so they block a sync the same way.
+    """
+    dirty = _porcelain_status(target_dir)
+    names = _tracked_dirty_names(dirty)
+    seen = set(names)
+    tree = _head_tree_paths(target_dir)
+    for name in _untracked_names(dirty):
+        if name not in seen and _collides_with_tree(name, tree):
+            names.append(name)
+            seen.add(name)
+    others = _run_git(
+        ["git", "-C", str(target_dir), "ls-files", "-o", "--exclude-standard"],
+        timeout=20,
+    )
+    if others.returncode == 0:
+        for line in (others.stdout or "").splitlines():
+            name = line.strip()
+            if name and name not in seen and _collides_with_tree(name, tree):
+                names.append(name)
+                seen.add(name)
+    diff = _run_git(
+        ["git", "-C", str(target_dir), "diff-files", "--name-only"],
+        timeout=20,
+    )
+    if diff.returncode == 0:
+        for line in (diff.stdout or "").splitlines():
+            name = line.strip()
+            if name and name not in seen:
+                names.append(name)
+                seen.add(name)
+    return names
+
+
+def _overwrite_names(message: str) -> list[str]:
+    names: list[str] = []
+    for line in message.splitlines():
+        stripped = line.strip()
+        if (
+            not stripped
+            or stripped.startswith("error:")
+            or stripped.startswith("Please ")
+            or stripped == "Aborting"
+        ):
+            continue
+        names.append(stripped)
+    return names
+
+
+def _restore_colliding_untracked(target_dir: Path) -> None:
+    """Put committed content back over untracked files that occupy tracked paths."""
+    dirty = _porcelain_status(target_dir)
+    tree = _head_tree_paths(target_dir)
+    collisions = [name for name in _untracked_names(dirty) if _collides_with_tree(name, tree)]
+    others = _run_git(
+        ["git", "-C", str(target_dir), "ls-files", "-o", "--exclude-standard"],
+        timeout=20,
+    )
+    if others.returncode == 0:
+        seen = set(collisions)
+        for line in (others.stdout or "").splitlines():
+            name = line.strip()
+            if name and name not in seen and _collides_with_tree(name, tree):
+                collisions.append(name)
+                seen.add(name)
+    if not collisions:
+        return
+    restored = _run_git(
+        ["git", "-C", str(target_dir), "checkout", "HEAD", "--", *collisions],
+        timeout=60,
+    )
+    if restored.returncode != 0:
+        raise RepoSyncError((restored.stderr or restored.stdout or "git checkout failed").strip())
 
 
 def sync_repo(
@@ -295,9 +405,11 @@ def sync_repo(
         reset = _run_git(["git", "-C", str(target_dir), "reset", "--hard", "HEAD"], timeout=60)
         if reset.returncode != 0:
             raise RepoSyncError((reset.stderr or reset.stdout or "git reset failed").strip())
-    dirty = _porcelain_status(target_dir)
-    if _tracked_dirty_names(dirty):
-        raise _dirty_sync_error(dirty)
+        _restore_colliding_untracked(target_dir)
+    else:
+        blocking = _blocking_edit_names(target_dir)
+        if blocking:
+            raise _dirty_names_error(blocking)
 
     resolved_branch = (branch or "").strip() or detect_default_branch(repo_url=repo_url, token=token)
     auth_url = build_auth_url(repo_url, token)
@@ -320,7 +432,21 @@ def sync_repo(
         all_out.append(r.stdout or "")
         all_err.append(r.stderr or "")
         if r.returncode != 0:
-            raise RepoSyncError((r.stderr or r.stdout or "git sync failed").strip())
+            message = (r.stderr or r.stdout or "git sync failed").strip()
+            if "would be overwritten" in message:
+                if discard_local and cmd[3] == "checkout":
+                    forced = _run_git(
+                        ["git", "-C", str(target_dir), "checkout", "-f", resolved_branch],
+                        timeout=120,
+                    )
+                    all_out.append(forced.stdout or "")
+                    all_err.append(forced.stderr or "")
+                    if forced.returncode == 0:
+                        continue
+                    message = (forced.stderr or forced.stdout or message).strip()
+                names = _overwrite_names(message) or _blocking_edit_names(target_dir)
+                raise _dirty_names_error(names)
+            raise RepoSyncError(message)
 
     ensure_clean_origin(target_dir, repo_url)
     return {

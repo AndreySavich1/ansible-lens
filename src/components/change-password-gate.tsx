@@ -83,7 +83,11 @@ export function ChangePasswordGate({ canSkip }: { canSkip: boolean }) {
                 required
               />
             </div>
-            <button className="clerk-auth__btn clerk-auth__btn--primary" type="submit" disabled={pending || skipping}>
+            <button
+              className="clerk-auth__btn clerk-auth__btn--primary"
+              type="submit"
+              disabled={pending || skipping}
+            >
               {pending ? t("common.saving") : t("login.savePassword")}
             </button>
           </form>

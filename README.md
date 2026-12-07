@@ -47,8 +47,9 @@ Ansible Lens connects to your existing Git repository and turns it into a living
 | --- | --- |
 | **Explore** | Projects, hosts, groups, playbooks and roles in one place, with full-text search and an interactive infrastructure map. |
 | **Trace variables** | See every layer that defines a variable for a host, from role defaults to `host_vars`, in Ansible's precedence order, with a link to the exact file and line. |
-| **Secrets stay hidden** | Vault-encrypted values are never decrypted in the interface. They are shown as `[ SECRET ]`. |
-| **Preview, then apply** | Run `ansible-playbook --check --diff` from the browser with live output, review the diff, then apply exactly the same commit. |
+| **Secrets stay hidden** | Vault-encrypted values are never decrypted. They are shown as `[ SECRET ]`, and a vault password is not passed to `ansible-playbook`. |
+| **README in the UI** | The repository README, and each role's README, render at the bottom of Overview, Infrastructure, and the role page. |
+| **Preview, then apply** | Run `ansible-playbook --check --diff` from the browser with live output, review the diff, then apply the same command. |
 | **Production guard** | Lens resolves which hosts a run will reach. If any of them are production, the run needs the `deploy_production` permission, whatever environment was selected in the UI. |
 | **Changes as merge requests** | Edit variables and hosts in the UI. Lens commits them to a branch and opens a GitLab merge request on top of the latest main. |
 | **Access control** | Viewer, Operator and Admin roles, globally or per project. Sign in with a local account, GitLab, GitHub, Google or any OIDC provider. |
@@ -92,7 +93,7 @@ cp docker-compose.override.example.yml docker-compose.override.yml
 docker compose up -d
 ```
 
-The key can also be uploaded in **Settings**. See [Passing SSH and secrets into the container](docs/en/CONTAINER_ENV.md) for every option.
+The key can also be uploaded in **Settings**. See [Passing SSH into the container](docs/en/CONTAINER_ENV.md) for every option.
 
 ### Describing your environments
 
@@ -137,7 +138,6 @@ OAuth providers (GitLab, GitHub, Google, OIDC) are configured in **Settings → 
 | Permission | Viewer | Operator | Admin |
 | --- | :---: | :---: | :---: |
 | Browse inventory, variables, roles, runs | ✓ | ✓ | ✓ |
-| See decrypted Vault values | | ✓ | ✓ |
 | Run `--check --diff` previews | | ✓ | ✓ |
 | Apply to non-production hosts | | ✓ | ✓ |
 | Apply to production hosts | | | ✓ |
@@ -189,12 +189,12 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 | | English | Русский |
 | --- | --- | --- |
 | Complete guide | [GUIDE.md](docs/en/GUIDE.md) | [GUIDE.md](docs/ru/GUIDE.md) |
-| SSH, Vault and secrets in the container | [CONTAINER_ENV.md](docs/en/CONTAINER_ENV.md) | [CONTAINER_ENV.md](docs/ru/CONTAINER_ENV.md) |
+| SSH into the container | [CONTAINER_ENV.md](docs/en/CONTAINER_ENV.md) | [CONTAINER_ENV.md](docs/ru/CONTAINER_ENV.md) |
 | API reference | `http://localhost:8000/docs` when running locally | |
 
 ## Security
 
-Lens handles infrastructure code, Git tokens, SSH keys and Vault passwords. Please report vulnerabilities privately as described in [SECURITY.md](SECURITY.md); the same file contains a hardening checklist for production deployments.
+Lens handles infrastructure code, Git tokens and SSH keys. Please report vulnerabilities privately as described in [SECURITY.md](SECURITY.md); the same file contains a hardening checklist for production deployments.
 
 ## Contributing
 

@@ -23,7 +23,7 @@
 | Документ | Для кого | Содержание |
 | --- | --- | --- |
 | **[GUIDE.md](GUIDE.md)** | Пользователи, админы, DevOps, руководство | Полное руководство: зачем, установка, UI, архитектура, offline-образ, безопасность, FAQ |
-| **[CONTAINER_ENV.md](CONTAINER_ENV.md)** | Админы / DevOps | Как прокинуть в контейнер SSH, Vault, Git token, OAuth и прочие переменные |
+| **[CONTAINER_ENV.md](CONTAINER_ENV.md)** | Админы / DevOps | Как прокинуть в контейнер SSH, Git token, OAuth и прочие переменные |
 | **[../en/README.md](../en/README.md)** | English readers | English documentation index |
 | **[../../README.md](../../README.md)** | Разработчики | Quick start (EN), локальная разработка, CI |
 
@@ -36,7 +36,7 @@
 | Руководитель / тимлид | [GUIDE.md §1](GUIDE.md#1-для-руководства-зачем-это-нужно) |
 | Пользователь Ansible | [GUIDE.md §2, §6, §7](GUIDE.md#2-для-пользователей) |
 | Админ / DevOps (установка) | [GUIDE.md §3–5, §9–14](GUIDE.md#3-установка-и-запуск) |
-| Админ (SSH / Vault / env) | **[CONTAINER_ENV.md](CONTAINER_ENV.md)** |
+| Админ (SSH / env) | **[CONTAINER_ENV.md](CONTAINER_ENV.md)** |
 | Разработчик Lens | [README.md](../../README.md) + [GUIDE.md §8](GUIDE.md#8-техническое-устройство) |
 
 ---
@@ -47,7 +47,7 @@
 | --- | --- |
 | [`.env.example`](../../.env.example) | Шаблон всех переменных окружения |
 | [`docker-compose.yml`](../../docker-compose.yml) | Базовый сервис + volume |
-| [`docker-compose.override.example.yml`](../../docker-compose.override.example.yml) | Пример mount SSH + Vault |
+| [`docker-compose.override.example.yml`](../../docker-compose.override.example.yml) | Пример монтирования SSH-ключа |
 | [`docker-compose.prod.example.yml`](../../docker-compose.prod.example.yml) | Offline-деплой готового образа |
 | [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) | CI: tests, typecheck, docker build |
 

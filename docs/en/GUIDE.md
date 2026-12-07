@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="README.md">Docs index</a> ·
-  <a href="CONTAINER_ENV.md">SSH / Vault / env into the container</a> ·
+  <a href="CONTAINER_ENV.md">SSH and env into the container</a> ·
   <a href="../ru/GUIDE.md">Guide (RU)</a> ·
   <a href="../../README.md">README</a>
 </p>
@@ -29,7 +29,7 @@ Contains both **user** and **technical** sections. This document does not change
 2. [For users](#2-for-users)
 3. [Installation and startup](#3-installation-and-startup)
 4. [Connecting an Ansible repository](#4-connecting-an-ansible-repository)
-5. [SSH, Vault, environments](#5-ssh-vault-environments)
+5. [SSH and environments](#5-ssh-and-environments)
 6. [UI sections](#6-ui-sections)
 7. [A typical workday](#7-a-typical-workday)
 8. [Technical architecture](#8-technical-architecture)
@@ -101,7 +101,7 @@ Until a repository is connected, the app is empty — that is expected.
 **Browse hosts** → Hosts / Inventory.  
 **Where does a variable come from** → Variables → pick a host and variable → precedence ladder on the right.  
 **Safe run** → Deployments → playbook + limit (+ tags) → Preview → review the diff.  
-**Apply** → Apply only after a preview of the same snapshot.  
+**Apply** → Apply only after a successful preview of the same command.  
 **History** → Runs.  
 **Who did what** → Activity.
 
@@ -188,7 +188,7 @@ projects:
 
 ---
 
-## 5. SSH, Vault, environments
+## 5. SSH and environments
 
 > **Detailed step-by-step guide** (`.env`, override, `docker exec`, offline, common errors):  
 > **[CONTAINER_ENV.md](CONTAINER_ENV.md)** — how to pass all variables into the container.
@@ -231,29 +231,13 @@ Do not point at `~/.ssh/...` from a developer laptop — that path does not exis
 
 ### 5.2. Ansible Vault
 
-Lens does **not** show vault secrets in the UI as a “decrypt in the list” button, but:
+Lens does not decrypt Ansible Vault.
 
-- with a configured password, **Variable Trace** and **Repository** can decrypt vault files;
-- Preview/Apply receive `ANSIBLE_VAULT_PASSWORD_FILE` for real `ansible-playbook`.
+- Encrypted values and whole vault files stay `[ SECRET ]` in Variables, Variable Trace, and Repository.
+- Settings has no Vault section, and Lens does not ask for a vault password.
+- Preview and Apply do not receive `ANSIBLE_VAULT_PASSWORD` or `ANSIBLE_VAULT_PASSWORD_FILE`. Those variables are stripped from the playbook environment even if the container has them.
 
-Ways to set the password (priority: Settings → env → mount):
-
-| Method | How |
-| --- | --- |
-| Mount | `LENS_VAULT_PASSWORD_FILE=/path/.vault_pass` + volume in override |
-| Env | `LENS_VAULT_PASSWORD=...` (worse for security) |
-| Settings → Ansible Vault | Enter once; stored encrypted in SQLite (like the Git token) |
-
-Override example (already in `docker-compose.override.example.yml`):
-
-```yaml
-environment:
-  ANSIBLE_VAULT_PASSWORD_FILE: /run/lens_vault_pass
-volumes:
-  - ${LENS_VAULT_PASSWORD_FILE}:/run/lens_vault_pass:ro
-```
-
-In the Variables list on the left, secrets stay as `[ SECRET ]` — use the **right** Trace panel or the `vault.yml` file in Repository.
+A playbook that must decrypt vault at runtime will fail in Lens. Run that playbook outside Lens, or keep the values it needs in a form Ansible can read without a vault password.
 
 ### 5.3. Environment in the header
 
@@ -265,8 +249,8 @@ Permission context and (when markers exist) host filtering. Hosts without env ma
 
 | Section | Path | Purpose |
 | --- | --- | --- |
-| Overview | `/` | Repo and index summary |
-| Infrastructure | `/infrastructure` | Relationship map; pin click → inspector below |
+| Overview | `/` | Repo and index summary. The repository README is at the bottom. |
+| Infrastructure | `/infrastructure` | Relationship map; pin click → inspector below. README at the bottom. |
 | Services | `/services` | Services / playbooks |
 | Hosts | `/hosts` | Hosts from inventory |
 | Variables | `/variables` | Variable Trace, search, edit vars (by permission) |
@@ -274,16 +258,16 @@ Permission context and (when markers exist) host filtering. Hosts without env ma
 | Deployments | `/deployments` | Preview / Apply: config, command preview, tasks, diff |
 | Runs | `/runs` | Run history, filters, mobile cards |
 | Activity | `/activity` | Action audit |
-| Roles / Shared | `/roles`, `/shared` | Roles and requirements |
-| Repository | `/repository` | Browse clone files (vault may decrypt) |
-| Settings | `/settings` | Repo, sync, health, SSH, Vault, OAuth |
+| Roles / Shared | `/roles`, `/shared` | Roles and requirements. A role README is at the bottom of the role page. |
+| Repository | `/repository` | Browse clone files. Vault content stays `[ SECRET ]`. |
+| Settings | `/settings` | Repo, sync, health, SSH, sign-in |
 | Profile | `/profile` | Password, users (admin) |
 
 ### Deployments (brief)
 
-1. Configure — playbook, limit, tags (role chips).
-2. Preview — dry-run `--check --diff`.
-3. Apply — same snapshot without `--check`.
+1. Configure — playbook, limit, tags. Suggestions are grouped and come only from the current project.
+2. Preview — dry-run `--check --diff`. This can be turned off in Settings.
+3. Apply — the same command without `--check`.
 
 On screen: stepper, command preview, summary tiles, hosts touched / tasks with diff, Task explorer, Review changes with colored diff and links into Variables.
 
@@ -314,7 +298,7 @@ Engineer → browser (UI)
               ↓
          /data: SQLite + Git clone + collections
               ↓
-         ansible-playbook / ansible-galaxy / ansible-vault
+         ansible-playbook / ansible-galaxy
               ↓ SSH
          target hosts
 ```
@@ -325,7 +309,7 @@ Engineer → browser (UI)
 | --- | --- |
 | Frontend | React, TanStack Router/Start, Tailwind |
 | Backend | FastAPI, in-memory repo index, SQLite (settings, audit, runs, sessions) |
-| Execution | `ansible-playbook`, `ansible-galaxy`, `ansible-vault` in the container |
+| Execution | `ansible-playbook` and `ansible-galaxy` in the container |
 | Delivery | One multi-stage Dockerfile, port 4242 |
 
 ### 8.3. What is stored where
@@ -334,7 +318,7 @@ Engineer → browser (UI)
 | --- | --- |
 | Hosts, groups, vars, playbooks | Git (clone under `/data/repos/...`) |
 | Index for UI | API process memory (rebuilt by Reindex/Sync) |
-| Users, tokens, SSH/Vault (encrypted), runs, audit | SQLite `/data/ansible-lens.db` |
+| Users, tokens, SSH key (encrypted), runs, audit | SQLite `/data/ansible-lens.db` |
 | Galaxy collections | `/data/ansible/collections` etc. |
 
 **Important:** `docker compose up --force-recreate` does **not** delete the volume.  
@@ -351,14 +335,14 @@ Full Lens data reset: `docker compose down -v`.
 
 1. UI sends a request to the API.
 2. API builds a safe `ansible-playbook` argv (project inventory, playbook allowlist, limit, tags).
-3. SSH and Vault are injected into env (if configured).
+3. The SSH key is injected into the environment when one is configured. Vault passwords are not.
 4. Result is parsed (tasks, diff, summary) and written to run history.
-5. Apply takes the preview snapshot and runs **without** `--check`.
+5. Apply repeats that command **without** `--check`.
 
 ### 8.6. Secrets and redaction
 
-- Names / `vault_*` / `$ANSIBLE_VAULT` blobs are marked secret; in API/logs preferably `[ SECRET ]`.
-- Git token, SSH key (stored), Vault password (stored) — encryption via `REPO_TOKEN_KEY` / internal keys under `/data/.secrets`.
+- Names, `vault_*` values and `$ANSIBLE_VAULT` blobs are secret. They are shown as `[ SECRET ]` and are not decrypted.
+- The Git token and a stored SSH key are encrypted with `REPO_TOKEN_KEY` and keys under `/data/.secrets`.
 - Writing “secret-like” keys through the vars API is intentionally restricted.
 
 ### 8.7. CI
@@ -366,7 +350,7 @@ Full Lens data reset: `docker compose down -v`.
 GitHub Actions (`.github/workflows/ci.yml`):
 
 1. **api** — pytest backend.
-2. **web** — `npm ci`, typecheck, build.
+2. **web** — `npm ci`, typecheck, lint, build.
 3. **docker** — image build without push.
 
 CI does **not** deploy to your host.
@@ -399,8 +383,6 @@ ansible-lens/
 | `LENS_PORT` | Host port (default 4242) |
 | `LENS_REPO_*` | Auto-connect repo |
 | `LENS_SSH_KEY` | Path to private key on the host |
-| `LENS_VAULT_PASSWORD_FILE` | Path to vault password file on the host |
-| `LENS_VAULT_PASSWORD` | Vault password via env (discouraged) |
 | `LENS_IMAGE_TAG` | Image tag for offline compose |
 | `ANSIBLE_REMOTE_USER` | Fallback SSH user |
 | `REPO_TOKEN_KEY` | Stable key for encrypting secrets in the DB |
@@ -414,7 +396,7 @@ Full template: [`.env.example`](../../.env.example).
 | File | Role |
 | --- | --- |
 | `docker-compose.yml` | Base service + volume |
-| `docker-compose.override.example.yml` | SSH + Vault mount example → copy to `docker-compose.override.yml` (gitignore) |
+| `docker-compose.override.example.yml` | SSH key mount example → copy to `docker-compose.override.yml` (gitignore) |
 | `docker-compose.prod.example.yml` | Offline: `image:` without build on the host |
 
 Do not commit `.env` or `docker-compose.override.yml` with secrets.
@@ -468,7 +450,7 @@ After update: Sync + Reindex if needed. Hard refresh the browser.
 ### Backup
 
 Back up the `lens-data` volume (or the directory with SQLite and `repos/`).  
-Keep `REPO_TOKEN_KEY` and host vault/SSH materials separately.
+Keep `REPO_TOKEN_KEY` and the host SSH key separately.
 
 ### Full Lens reset (does not touch the Git remote)
 
@@ -485,7 +467,7 @@ After reset, reconnect the repo. Hosts come back as they are **in Git**, not “
 
 1. UI only on an internal network / VPN; auth enabled.
 2. Change the `admin` password immediately.
-3. SSH and Vault — prefer **file mounts**, not pasting into Settings.
+3. Prefer mounting the SSH key, not pasting it into Settings. Lens does not accept a vault password.
 4. Do not commit `.env`, keys, or override files with secrets.
 5. Production Apply — only with limit and after preview.
 6. Rotate Git tokens and `REPO_TOKEN_KEY` per company policy.
@@ -503,7 +485,7 @@ After reset, reconnect the repo. Hosts come back as they are **in Git**, not “
 | After recreate “everything as before” | Volume `lens-data` still alive; or `LENS_REPO_*` recloned the same Git |
 | SSH unreachable | Public key, user, network, private key mount; not `~/.ssh` from a laptop |
 | Nearly empty preview | Wrong `--tags` |
-| Vault not decrypting | Password in Settings/mount; “decryption enabled” chip; use Trace/Repository, not the left list |
+| Vault value is `[ SECRET ]` | Expected. Lens does not decrypt vault in the UI or in playbook runs |
 | Stale UI | `--build` / new image + hard refresh |
 | Port 4242 “wrong” | One Docker daemon / one listener |
 | White screen / API 500 | Settings/container logs; UI shows backend error instead of a blank screen |
@@ -517,7 +499,7 @@ After reset, reconnect the repo. Hosts come back as they are **in Git**, not “
 3. Change admin password; create users / OAuth if needed.
 4. Set `AUTH_PUBLIC_URL` and `REPO_TOKEN_KEY`.
 5. Connect ansible repository + token → Reindex.
-6. Mount SSH key (+ Vault password file).
+6. Mount the SSH key.
 7. Verify Hosts / Variables / Infrastructure.
 8. First Preview with `--limit` on one host/group.
 9. Review diff → Apply only deliberately.
@@ -537,7 +519,6 @@ Briefly:
 ```bash
 cp .env.example .env
 # LENS_SSH_KEY=...
-# LENS_VAULT_PASSWORD_FILE=...
 # REPO_TOKEN_KEY=...
 # AUTH_PUBLIC_URL=...
 
@@ -548,9 +529,8 @@ docker compose up -d --force-recreate
 | On the host | In the container |
 | --- | --- |
 | `$LENS_SSH_KEY` | `/run/lens_host_key` → `/tmp/lens_ssh_key` |
-| `$LENS_VAULT_PASSWORD_FILE` | `/run/lens_vault_pass` |
 
-Check: Settings → health (SSH / Vault ok) or `docker exec … ls /run/lens_*`.
+Check: Settings → health (SSH ok) or `docker exec … ls /run/lens_host_key`.
 
 ---
 
@@ -563,11 +543,11 @@ Check: Settings → health (SSH / Vault ok) or `docker exec … ls /run/lens_*`.
 | [`docs/ru/README.md`](../ru/README.md) | Russian docs index |
 | [`docs/en/GUIDE.md`](GUIDE.md) | This document |
 | [`docs/ru/GUIDE.md`](../ru/GUIDE.md) | Full guide (RU) |
-| [`docs/en/CONTAINER_ENV.md`](CONTAINER_ENV.md) | SSH / Vault / env into the container |
+| [`docs/en/CONTAINER_ENV.md`](CONTAINER_ENV.md) | SSH and env into the container |
 | [`docs/ru/CONTAINER_ENV.md`](../ru/CONTAINER_ENV.md) | Same guide (RU) |
 | [`.env.example`](../../.env.example) | All env vars |
 | [`docker-compose.yml`](../../docker-compose.yml) | Base compose |
-| [`docker-compose.override.example.yml`](../../docker-compose.override.example.yml) | SSH + Vault |
+| [`docker-compose.override.example.yml`](../../docker-compose.override.example.yml) | SSH key mount |
 | [`docker-compose.prod.example.yml`](../../docker-compose.prod.example.yml) | Offline image |
 | [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) | CI |
 

@@ -23,7 +23,7 @@
 | Document | Audience | Contents |
 | --- | --- | --- |
 | **[GUIDE.md](GUIDE.md)** | Users, admins, DevOps, leadership | Complete guide: why, install, UI, architecture, offline image, security, FAQ |
-| **[CONTAINER_ENV.md](CONTAINER_ENV.md)** | Admins / DevOps | How to pass SSH, Vault, Git token, OAuth, and other variables into the container |
+| **[CONTAINER_ENV.md](CONTAINER_ENV.md)** | Admins / DevOps | How to pass SSH, Git token, OAuth, and other variables into the container |
 | **[../ru/README.md](../ru/README.md)** | Russian readers | Russian documentation index |
 | **[../../README.md](../../README.md)** | Developers | Quick start, local development, CI |
 
@@ -36,7 +36,7 @@
 | Manager / team lead | [GUIDE.md §1](GUIDE.md#1-for-leadership-why-this-matters) |
 | Ansible user | [GUIDE.md §2, §6, §7](GUIDE.md#2-for-users) |
 | Admin / DevOps (install) | [GUIDE.md §3–5, §9–14](GUIDE.md#3-installation-and-startup) |
-| Admin (SSH / Vault / env) | **[CONTAINER_ENV.md](CONTAINER_ENV.md)** |
+| Admin (SSH / env) | **[CONTAINER_ENV.md](CONTAINER_ENV.md)** |
 | Lens developer | [README.md](../../README.md) + [GUIDE.md §8](GUIDE.md#8-technical-architecture) |
 
 ---
@@ -47,7 +47,7 @@
 | --- | --- |
 | [`.env.example`](../../.env.example) | Template for all environment variables |
 | [`docker-compose.yml`](../../docker-compose.yml) | Base service + volume |
-| [`docker-compose.override.example.yml`](../../docker-compose.override.example.yml) | SSH + Vault mount example |
+| [`docker-compose.override.example.yml`](../../docker-compose.override.example.yml) | SSH key mount example |
 | [`docker-compose.prod.example.yml`](../../docker-compose.prod.example.yml) | Offline deploy of a prebuilt image |
 | [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) | CI: tests, typecheck, docker build |
 

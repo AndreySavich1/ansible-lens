@@ -26,7 +26,10 @@ export function ReadmePanel({
       >
         <span className="text-[15px] font-semibold tracking-tight">{title}</span>
         <ChevronDown
-          className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")}
+          className={cn(
+            "size-4 shrink-0 text-muted-foreground transition-transform",
+            open && "rotate-180",
+          )}
           strokeWidth={1.5}
         />
       </button>

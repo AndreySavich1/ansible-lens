@@ -10,8 +10,5 @@ services:
     environment:
       # Optional fallback when inventory does not set ansible_user
       ANSIBLE_REMOTE_USER: ${ANSIBLE_REMOTE_USER:-}
-      # Optional: path inside container (set via mount below)
-      ANSIBLE_VAULT_PASSWORD_FILE: /run/lens_vault_pass
     volumes:
       - ${LENS_SSH_KEY}:/run/lens_host_key:ro
-      - ${LENS_VAULT_PASSWORD_FILE}:/run/lens_vault_pass:ro

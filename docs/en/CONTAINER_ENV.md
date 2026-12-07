@@ -5,7 +5,7 @@
 <h1 align="center">Passing variables into the container</h1>
 
 <p align="center">
-  SSH · Vault · Git · OAuth · ports · offline image<br/>
+  SSH · Git · OAuth · ports · offline image<br/>
   <em>Ansible Lens · admin guide</em>
 </p>
 
@@ -19,9 +19,9 @@
 
 ## Why this is needed
 
-Ansible Lens runs **inside Docker**. For Preview/Apply, private-repo clone, and Vault decryption to work, the container needs:
+Ansible Lens runs **inside Docker**. For Preview/Apply and a private-repo clone to work, the container needs:
 
-- paths to **files** on the host (SSH key, vault password) — via **volume mount**;
+- a path to the **SSH key** on the host — via **volume mount**;
 - **string settings** (URL, tokens, port) — via **`.env` / `environment`**.
 
 Recommended model for secrets: **file on the host disk → mount read-only**, not plaintext in compose.
@@ -36,7 +36,6 @@ Recommended model for secrets: **file on the host disk → mount read-only**, no
 | Public URL | `AUTH_PUBLIC_URL` | Yes for OAuth / prod |
 | Ansible Git (auto) | `LENS_REPO_URL` + `TOKEN` + … | No (can use UI) |
 | Deploy SSH key | `LENS_SSH_KEY` + volume | Yes for real runs |
-| Vault password | `LENS_VAULT_PASSWORD_FILE` + volume | If the repo has vault |
 | Remote user | `ANSIBLE_REMOTE_USER` | If not in inventory |
 | DB encryption | `REPO_TOKEN_KEY` | Recommended in prod |
 | OAuth | `*_OAUTH_*` | Optional |
@@ -48,12 +47,10 @@ Recommended model for secrets: **file on the host disk → mount read-only**, no
 ```bash
 # Example paths — substitute your own
 ls -la /home/deploy/.ssh/id_ed25519          # private deploy key
-ls -la /home/deploy/secrets/ansible_vault_pass   # one line — vault password
 chmod 600 /home/deploy/.ssh/id_ed25519
-chmod 600 /home/deploy/secrets/ansible_vault_pass
 ```
 
-The vault password file is a plain text file with **one line** (the Ansible Vault password), without quotes.
+Lens does not take an Ansible Vault password. Encrypted values stay `[ SECRET ]`, and playbook runs do not receive `ANSIBLE_VAULT_PASSWORD` or `ANSIBLE_VAULT_PASSWORD_FILE`.
 
 ---
 
@@ -77,7 +74,6 @@ REPO_TOKEN_KEY=replace-with-a-long-random-string
 
 # --- Paths to files ON THE HOST (for docker-compose.override) ---
 LENS_SSH_KEY=/home/deploy/.ssh/id_ed25519
-LENS_VAULT_PASSWORD_FILE=/home/deploy/secrets/ansible_vault_pass
 
 # --- Optional: fallback SSH user ---
 ANSIBLE_REMOTE_USER=deploy
@@ -93,7 +89,7 @@ Full list — in [`.env.example`](../../.env.example).
 
 ---
 
-## 3. Override: mount SSH and Vault
+## 3. Override: mount the SSH key
 
 ```bash
 cp docker-compose.override.example.yml docker-compose.override.yml
@@ -106,10 +102,8 @@ services:
   ansible-lens:
     environment:
       ANSIBLE_REMOTE_USER: ${ANSIBLE_REMOTE_USER:-}
-      ANSIBLE_VAULT_PASSWORD_FILE: /run/lens_vault_pass
     volumes:
       - ${LENS_SSH_KEY}:/run/lens_host_key:ro
-      - ${LENS_VAULT_PASSWORD_FILE}:/run/lens_vault_pass:ro
 ```
 
 What happens inside:
@@ -117,7 +111,6 @@ What happens inside:
 | On the host | In the container | Who uses it |
 | --- | --- | --- |
 | `$LENS_SSH_KEY` | `/run/lens_host_key` → copied to `/tmp/lens_ssh_key` (600) | `ANSIBLE_PRIVATE_KEY_FILE` for playbook |
-| `$LENS_VAULT_PASSWORD_FILE` | `/run/lens_vault_pass` | `ANSIBLE_VAULT_PASSWORD_FILE` for playbook / vault view |
 
 Start:
 
@@ -138,19 +131,14 @@ docker compose ps
 # SSH key inside
 docker exec ansible-lens-ansible-lens-1 ls -la /run/lens_host_key /tmp/lens_ssh_key
 
-# Vault password file
-docker exec ansible-lens-ansible-lens-1 ls -la /run/lens_vault_pass
-docker exec ansible-lens-ansible-lens-1 wc -c /run/lens_vault_pass
-
 # Env (without printing full secrets)
 docker exec ansible-lens-ansible-lens-1 printenv | grep -E 'ANSIBLE_|AUTH_|LENS_|REPO_' | sed 's/=.*/=***/'
 ```
 
 In the UI:
 
-- **Settings → health** — SSH / Vault = ok  
-- **Settings → Ansible Vault** — chip “mounted” or “stored” + “decryption enabled”  
-- **Repository** → open `**/vault.yml` — should decrypt (if the password is correct)
+- **Settings → health** — SSH = ok
+- **Variables / Repository** — vault values stay `[ SECRET ]`
 
 ---
 
@@ -162,16 +150,6 @@ In the UI:
 | --- | --- |
 | **Mount** (`LENS_SSH_KEY`) | Recommended for prod |
 | **Settings → SSH** | Quick test; key in SQLite (encrypted) |
-
-### Vault
-
-| Method | When |
-| --- | --- |
-| **Mount** (`LENS_VAULT_PASSWORD_FILE`) | Recommended |
-| **Settings → Ansible Vault** | Once in UI; encrypted in DB |
-| **Env** `LENS_VAULT_PASSWORD=...` | Works, but password in env is worse |
-
-Vault password priority: **Settings (stored)** → **env** → **mount**.
 
 ### Git token
 
@@ -227,14 +205,14 @@ On the host:
 ```bash
 gunzip -c ansible-lens-1.0.0.tar.gz | docker load
 # .env: LENS_IMAGE_TAG=1.0.0
-# + LENS_SSH_KEY, LENS_VAULT_PASSWORD_FILE, ...
+# + LENS_SSH_KEY, ...
 cp docker-compose.prod.example.yml docker-compose.prod.yml
 
 docker compose -f docker-compose.yml -f docker-compose.prod.yml \
   -f docker-compose.override.yml up -d --no-build --force-recreate
 ```
 
-SSH/Vault mounts are **the same** as with a normal `up --build`.
+The SSH mount is **the same** as with a normal `up --build`.
 
 ---
 
@@ -243,25 +221,9 @@ SSH/Vault mounts are **the same** as with a normal `up --build`.
 | Symptom | Cause | What to do |
 | --- | --- | --- |
 | `Permission denied` / unreachable | No key in the container | Check `LENS_SSH_KEY`, override, `ls` inside |
-| Vault decrypt failed | Wrong file / password | Compare vault file contents; chip in Settings |
-| Compose complains about volume | Variable empty | Set `LENS_SSH_KEY` and `LENS_VAULT_PASSWORD_FILE` in `.env` |
+| Playbook fails on vault | The playbook needs a vault password | Lens does not supply one. Run that playbook outside Lens |
+| Compose complains about volume | Variable empty | Set `LENS_SSH_KEY` in `.env` |
 | Settings gone after recreate | Ran `down -v` | Volume deleted — reconnect the repo |
-| Old override without Vault | Stale file | Copy a fresh `override.example` |
-
-If you need **SSH only** without Vault, you can temporarily remove the vault volume line from override — otherwise compose will require `LENS_VAULT_PASSWORD_FILE`. Or set both paths even if you are not using vault yet (an empty stub will not decrypt — you need a real password when vault exists in the repo).
-
-Practical “SSH only” variant: leave only the SSH volume in override:
-
-```yaml
-services:
-  ansible-lens:
-    environment:
-      ANSIBLE_REMOTE_USER: ${ANSIBLE_REMOTE_USER:-}
-    volumes:
-      - ${LENS_SSH_KEY}:/run/lens_host_key:ro
-```
-
-Add Vault later via mount or Settings.
 
 ---
 
@@ -271,8 +233,6 @@ Add Vault later via mount or Settings.
 | --- | --- |
 | Mounted SSH key | `/run/lens_host_key` |
 | Runtime SSH key (600) | `/tmp/lens_ssh_key` |
-| Mounted vault password | `/run/lens_vault_pass` |
-| Runtime vault password (from Settings) | `/tmp/lens_vault_pass` |
 | SQLite + secrets | `/data/` |
 | Ansible repo clone | `/data/repos/<LENS_REPO_NAME>/` |
 

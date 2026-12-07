@@ -178,8 +178,7 @@ export function InfrastructureMap({
     const span = (maxRows - 1) * rowH;
     tiers.forEach((tier, ti) => {
       tier.forEach((node, i) => {
-        const offset =
-          tier.length <= 1 ? span / 2 : (i * span) / Math.max(1, tier.length - 1);
+        const offset = tier.length <= 1 ? span / 2 : (i * span) / Math.max(1, tier.length - 1);
         node.x = padX + ti * COL_W;
         node.y = padY + offset;
       });

@@ -24,13 +24,13 @@
 | Document | Audience |
 | --- | --- |
 | [GUIDE.md](en/GUIDE.md) | Users, admins, stakeholders |
-| [CONTAINER_ENV.md](en/CONTAINER_ENV.md) | Admins / DevOps — SSH, Vault, env into the container |
+| [CONTAINER_ENV.md](en/CONTAINER_ENV.md) | Admins / DevOps — SSH and env into the container |
 ## Русский · [`docs/ru/`](ru/README.md)
 
 | Документ | Для кого |
 | --- | --- |
 | [GUIDE.md](ru/GUIDE.md) | Пользователи, админы, руководство |
-| [CONTAINER_ENV.md](ru/CONTAINER_ENV.md) | Админы / DevOps — SSH, Vault, env в контейнер |
+| [CONTAINER_ENV.md](ru/CONTAINER_ENV.md) | Админы / DevOps — SSH и env в контейнер |
 
 ---
 

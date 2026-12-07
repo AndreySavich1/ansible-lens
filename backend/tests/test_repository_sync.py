@@ -143,6 +143,33 @@ def test_sync_discard_local_resets_tracked_edits(tmp_path: Path) -> None:
     assert (work / "scratch.txt").read_text(encoding="utf-8") == "untracked\n"
 
 
+def test_sync_treats_untracked_copy_of_tracked_file_as_local_edit(tmp_path: Path) -> None:
+    """Git 2.56 can report a dirty tracked file as untracked on checkout."""
+    import pytest
+
+    from app.services.repository_sync import RepoSyncError, sync_repo
+
+    origin = tmp_path / "origin.git"
+    subprocess.run(["git", "init", "--bare", str(origin)], check=True, capture_output=True, text=True)
+    seed = tmp_path / "seed"
+    _init_repo(seed)
+    _git(seed, "branch", "-M", "main")
+    _git(seed, "remote", "add", "origin", str(origin))
+    _git(seed, "push", "-u", "origin", "main")
+    work = tmp_path / "work"
+    subprocess.run(["git", "clone", str(origin), str(work)], check=True, capture_output=True, text=True)
+    _git(work, "rm", "--cached", "README.md")
+    (work / "README.md").write_text("changed\n", encoding="utf-8")
+    (work / "scratch.txt").write_text("untracked\n", encoding="utf-8")
+
+    with pytest.raises(RepoSyncError, match="tracked files"):
+        sync_repo(repo_url=str(origin), token=None, branch="main", target_dir=work)
+
+    sync_repo(repo_url=str(origin), token=None, branch="main", target_dir=work, discard_local=True)
+    assert (work / "README.md").read_text(encoding="utf-8") == "ok\n"
+    assert (work / "scratch.txt").read_text(encoding="utf-8") == "untracked\n"
+
+
 def test_expired_discard_restores_committed_file(tmp_path: Path) -> None:
     from app.services.change_request import restore_edit
 

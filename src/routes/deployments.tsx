@@ -106,7 +106,9 @@ function DeploymentsPage() {
       const slash = item.path.lastIndexOf("/");
       const label = slash > 0 ? item.path.slice(0, slash) : t("deployments.playbook");
       const list = buckets.get(label) ?? [];
-      list.push(item.hosts_pattern ? { value: item.path, hint: item.hosts_pattern } : { value: item.path });
+      list.push(
+        item.hosts_pattern ? { value: item.path, hint: item.hosts_pattern } : { value: item.path },
+      );
       buckets.set(label, list);
     }
     return [...buckets.entries()].map(([label, options]) => ({ id: label, label, options }));

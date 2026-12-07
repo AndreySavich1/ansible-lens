@@ -1,6 +1,6 @@
 # Security Policy
 
-Ansible Lens has access to infrastructure code, Git tokens, SSH keys, and Ansible Vault passwords. We take vulnerabilities seriously and appreciate responsible disclosure.
+Ansible Lens has access to infrastructure code, Git tokens, and SSH keys. We take vulnerabilities seriously and appreciate responsible disclosure.
 
 ## Supported versions
 
@@ -25,5 +25,5 @@ We aim to acknowledge reports within 3 business days and to ship a fix or mitiga
 - Keep `AUTH_REQUIRED=true` in any shared or networked deployment.
 - Set a stable `REPO_TOKEN_KEY` so stored Git tokens are encrypted with a key you control.
 - Serve Lens over HTTPS behind a reverse proxy and set `AUTH_PUBLIC_URL` to the HTTPS address.
-- Give users the lowest role they need. Only *Admin* can apply to production hosts and only *Operator* and *Admin* can see decrypted Vault values.
-- Mount SSH keys and the Vault password file read-only and keep them out of the image.
+- Give users the lowest role they need. Only *Admin* can apply to production hosts. Vault-encrypted values stay `[ SECRET ]` for every role.
+- Mount SSH keys read-only and keep them out of the image. Lens does not take a vault password and does not pass one to `ansible-playbook`.

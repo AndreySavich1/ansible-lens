@@ -93,7 +93,9 @@ function MermaidBlock({ code, theme }: { code: string; theme: "dark" | "light" }
       </pre>
     );
   }
-  return <div className="readme-diagram overflow-x-auto" dangerouslySetInnerHTML={{ __html: svg }} />;
+  return (
+    <div className="readme-diagram overflow-x-auto" dangerouslySetInnerHTML={{ __html: svg }} />
+  );
 }
 
 function mermaidSource(node: ReactNode): string | null {

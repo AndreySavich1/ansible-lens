@@ -183,7 +183,11 @@ function LoginPage() {
 
   const pageError = loginErrorMessage(error, t);
   const buttonLabel =
-    mode === "register" ? t("login.register") : detailsVisible ? t("login.signIn") : t("login.continue");
+    mode === "register"
+      ? t("login.register")
+      : detailsVisible
+        ? t("login.signIn")
+        : t("login.continue");
 
   return (
     <MotionConfig
@@ -262,7 +266,11 @@ function LoginPage() {
                 onChange={(event) => setPassword(event.target.value)}
                 required={detailsVisible}
               />
-              <button className="clerk-auth__btn clerk-auth__btn--primary" type="submit" disabled={pending}>
+              <button
+                className="clerk-auth__btn clerk-auth__btn--primary"
+                type="submit"
+                disabled={pending}
+              >
                 {pending ? <Spinner /> : <span>{buttonLabel}</span>}
               </button>
             </form>
